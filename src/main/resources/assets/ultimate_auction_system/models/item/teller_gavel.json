@@ -1,0 +1,19 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "#wood",
+    "trim": "minecraft:block/gold_block",
+    "wood": "minecraft:block/dark_oak_planks",
+    "handle": "minecraft:block/stripped_spruce_log"
+  },
+  "elements": [
+    {"name":"Handle","from":[7,1,7],"to":[9,10,9],"faces":{"north":{"texture":"#handle"},"south":{"texture":"#handle"},"east":{"texture":"#handle"},"west":{"texture":"#handle"},"up":{"texture":"#handle"},"down":{"texture":"#handle"}}},
+    {"name":"Pommel","from":[6.75,0,6.75],"to":[9.25,1,9.25],"faces":{"north":{"texture":"#trim"},"south":{"texture":"#trim"},"east":{"texture":"#trim"},"west":{"texture":"#trim"},"up":{"texture":"#trim"},"down":{"texture":"#trim"}}},
+    {"name":"Ferrule","from":[6.75,9,6.75],"to":[9.25,10,9.25],"faces":{"north":{"texture":"#trim"},"south":{"texture":"#trim"},"east":{"texture":"#trim"},"west":{"texture":"#trim"},"up":{"texture":"#trim"},"down":{"texture":"#trim"}}},
+    {"name":"Head","from":[5.5,10,5],"to":[10.5,15,11],"faces":{"north":{"texture":"#wood"},"south":{"texture":"#wood"},"east":{"texture":"#wood"},"west":{"texture":"#wood"},"up":{"texture":"#wood"},"down":{"texture":"#wood"}}},
+    {"name":"Band","from":[5.25,9.75,4.25],"to":[10.75,15.25,5.0],"faces":{"north":{"texture":"#trim"},"south":{"texture":"#trim"},"east":{"texture":"#trim"},"west":{"texture":"#trim"},"up":{"texture":"#trim"},"down":{"texture":"#trim"}}},
+    {"name":"Band","from":[5.25,9.75,11],"to":[10.75,15.25,11.75],"faces":{"north":{"texture":"#trim"},"south":{"texture":"#trim"},"east":{"texture":"#trim"},"west":{"texture":"#trim"},"up":{"texture":"#trim"},"down":{"texture":"#trim"}}},
+    {"name":"Face","from":[5,9.5,3],"to":[11,15.5,4.25],"faces":{"north":{"texture":"#wood"},"south":{"texture":"#wood"},"east":{"texture":"#wood"},"west":{"texture":"#wood"},"up":{"texture":"#wood"},"down":{"texture":"#wood"}}},
+    {"name":"Face","from":[5,9.5,11.75],"to":[11,15.5,13.0],"faces":{"north":{"texture":"#wood"},"south":{"texture":"#wood"},"east":{"texture":"#wood"},"west":{"texture":"#wood"},"up":{"texture":"#wood"},"down":{"texture":"#wood"}}}
+  ]
+}

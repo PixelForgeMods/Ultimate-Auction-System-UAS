@@ -451,6 +451,25 @@ public class Config {
             )
             .defineListAllowEmpty("limits.bannedAuctionEntries", DEFAULT_BANNED_AUCTION_ENTRIES, () -> "", Config::validateAuctionRestriction);
 
+    private static final ModConfigSpec.BooleanValue autoBidsSetting = BUILDER.define("marketplace.autoBids", true);
+    public static boolean autoBids = true;
+    private static final ModConfigSpec.BooleanValue buyOrdersSetting = BUILDER.define("marketplace.buyOrders", true);
+    public static boolean buyOrders = true;
+    private static final ModConfigSpec.BooleanValue priceHistorySetting = BUILDER.define("marketplace.priceHistory", true);
+    public static boolean priceHistory = true;
+    private static final ModConfigSpec.BooleanValue searchAlertsSetting = BUILDER.define("marketplace.searchAlerts", true);
+    public static boolean searchAlerts = true;
+    private static final ModConfigSpec.BooleanValue listingTemplatesSetting = BUILDER.define("marketplace.listingTemplates", true);
+    public static boolean listingTemplates = true;
+    private static final ModConfigSpec.BooleanValue antiSnipeSetting = BUILDER.define("marketplace.antiSnipe", false);
+    public static boolean antiSnipe = false;
+    private static final ModConfigSpec.IntValue snipeWindowSecondsSetting = BUILDER.defineInRange("marketplace.snipeWindowSeconds", 30, 1, 600);
+    public static int snipeWindowSeconds = 30;
+    private static final ModConfigSpec.IntValue extensionSecondsSetting = BUILDER.defineInRange("marketplace.extensionSeconds", 60, 1, 600);
+    public static int extensionSeconds = 60;
+    private static final ModConfigSpec.IntValue maxExtensionsSetting = BUILDER.defineInRange("marketplace.maxExtensions", 3, 1, 20);
+    public static int maxExtensions = 3;
+
     static final ModConfigSpec SPEC = BUILDER.build();
 
     private static ModConfigSpec.IntValue permissionLevel(String path, String description) {
@@ -522,6 +541,15 @@ public class Config {
         lastConfigLoadHealthy = true;
         lastConfigLoadMessage = "";
 
+        autoBids = readBoolean("marketplace.autoBids", autoBidsSetting, true);
+        buyOrders = readBoolean("marketplace.buyOrders", buyOrdersSetting, true);
+        priceHistory = readBoolean("marketplace.priceHistory", priceHistorySetting, true);
+        searchAlerts = readBoolean("marketplace.searchAlerts", searchAlertsSetting, true);
+        listingTemplates = readBoolean("marketplace.listingTemplates", listingTemplatesSetting, true);
+        antiSnipe = readBoolean("marketplace.antiSnipe", antiSnipeSetting, false);
+        snipeWindowSeconds = readInt("marketplace.snipeWindowSeconds", snipeWindowSecondsSetting, 30, 1, 600);
+        extensionSeconds = readInt("marketplace.extensionSeconds", extensionSecondsSetting, 60, 1, 600);
+        maxExtensions = readInt("marketplace.maxExtensions", maxExtensionsSetting, 3, 1, 20);
         listingFeeRate = readDouble("economy.listingFeeRate", LISTING_FEE_RATE, DEFAULT_LISTING_FEE_RATE, 0.0D, 1.0D);
         cancellationFeeRate = readDouble("economy.cancellationFeeRate", CANCELLATION_FEE_RATE, DEFAULT_CANCELLATION_FEE_RATE, 0.0D, 1.0D);
         salesTaxRate = readDouble("economy.salesTaxRate", SALES_TAX_RATE, DEFAULT_SALES_TAX_RATE, 0.0D, 1.0D);

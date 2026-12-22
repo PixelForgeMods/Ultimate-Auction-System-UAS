@@ -44,7 +44,7 @@ public record AuctionBidSummary(
         return new AuctionBidSummary(
                 record.getBidderId(),
                 nameOrFallback(bidderName, record.getBidderId()),
-                UasMoneyFormatter.display(record.getAmount()),
+                UasMoneyFormatter.exact(record.getAmount()),
                 time(record.getTimestamp()),
                 record.isAccepted(),
                 record.getReason()

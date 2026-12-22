@@ -28,10 +28,8 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
-import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.server.ServerLifecycleHooks;
 
 import java.math.BigDecimal;
@@ -48,7 +46,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.PriorityBlockingQueue;
 
 public class AuctionHouse {
     private static final String ALERT_TITLE = "Auction House";
@@ -77,6 +74,7 @@ public class AuctionHouse {
     }
 
     private final ConcurrentHashMap<UUID, AuctionItem> AuctionItems;
+    private volatile DisplayAuctions displayAuctions;
     private final ConcurrentHashMap<UUID, PendingAuctionListing> pendingListings = new ConcurrentHashMap<>();
     private final UasBankingService bankingService;
     private final AuctionSuspicionAnalyzer suspicionAnalyzer = new AuctionSuspicionAnalyzer();
@@ -84,13 +82,6 @@ public class AuctionHouse {
     private final AuctionSavedData savedData;
     private final boolean mutationsBlocked;
     private volatile AuctionStorageHealth storageHealth = AuctionStorageHealth.inMemoryOnly();
-    private final PriorityBlockingQueue<ExpiryEntry> auctionQueue = new PriorityBlockingQueue<>(
-            11,
-            Comparator.comparingLong(ExpiryEntry::expiresAt)
-    );
-
-
-    private record ExpiryEntry(UUID listingId, long expiresAt) {}
 
     private record SettlementResult(boolean success,
                                     String message,
@@ -247,6 +238,7 @@ public class AuctionHouse {
             player.sendSystemMessage(message, false);
         } catch (RuntimeException exception) {
             this.AuctionItems.remove(item.getAuctionId());
+            displayAuctions = null;
             restoreEscrowToSeller(player, escrowStack);
             markStorageFailed("Auction listing failed after escrow transfer: " + exception.getMessage());
             UltimateAuctionSystem.LOGGER.error("[UAS] Auction listing failed after escrow transfer; escrow was returned.", exception);
@@ -542,12 +534,16 @@ public class AuctionHouse {
         if (playerId == null) {
             return Optional.empty();
         }
-        pruneExpiredPendingListings();
         PendingAuctionListing pending = pendingListings.get(playerId);
+        if (pending != null && pending.isExpired(LocalDateTime.now())) {
+            pendingListings.remove(playerId, pending);
+            return Optional.empty();
+        }
         return pending == null ? Optional.empty() : Optional.of(pending.toPreview());
     }
 
     public void pruneExpiredPendingListings() {
+        if (pendingListings.isEmpty()) return;
         LocalDateTime now = LocalDateTime.now();
         pendingListings.entrySet().removeIf(entry -> entry.getValue() == null || entry.getValue().isExpired(now));
     }
@@ -1414,6 +1410,7 @@ public class AuctionHouse {
             markChanged("Auction storage marked dirty after auction relist.");
             recordListingStats(relisted, seller.getGameProfile().getName(), seller.getServer());
             postAuctionEvent(new UasAuctionEvents.ListingCreated(eventSnapshot(relisted), seller.getUUID()));
+            if (Config.searchAlerts && seller.getServer() != null) MarketBook.get(seller.getServer()).notifySearches(this, seller.getServer(), relisted);
             sendAuctionCreatedMessage(seller, relisted);
             return AuctionActionResult.ok("Auction relisted: " + relistedAuctionId, relistedAuctionId);
         }
@@ -1894,17 +1891,34 @@ public class AuctionHouse {
                                                String message,
                                                boolean success,
                                                boolean adminMode) {
-        pruneExpiredPendingListings();
+        return buildSnapshot(viewer, deliveryData, query, message, success, adminMode, null);
+    }
+
+    public AuctionHouseSnapshot buildSnapshot(ServerPlayer viewer, AuctionDeliverySavedData deliveryData,
+                                               AuctionUiQuery query, String message, boolean success,
+                                               boolean adminMode, UUID openAuctionId) {
         UUID viewerId = viewer == null ? null : viewer.getUUID();
         boolean resolvedAdminMode = adminMode && viewer != null && UasPermissions.has(viewer, UasPermissionAction.ADMIN);
         AuctionUiQuery safeQuery = query == null ? AuctionUiQuery.defaults() : query;
-        List<AuctionListingSummary> all = getAuctionItems().values().stream()
-                .map(item -> toSummary(item, viewer, resolvedAdminMode))
+        BrowseIndex index = !resolvedAdminMode && safeQuery.safeCategory() == AuctionCategory.ALL
+                && safeQuery.safeSort() == AuctionSort.ENDING_SOON && safeQuery.safeSearch().isEmpty()
+                && safeQuery.safeModId().isEmpty() && safeQuery.maximumHoursLeft() == 0
+                && safeQuery.minimumPrice() != null && safeQuery.minimumPrice().signum() == 0
+                && safeQuery.maximumPrice() != null && safeQuery.maximumPrice().signum() == 0 ? firstPage() : null;
+        var summaries = new java.util.IdentityHashMap<AuctionItem, AuctionListingSummary>();
+        java.util.function.Function<AuctionItem, AuctionListingSummary> summarize =
+                item -> summaries.computeIfAbsent(item, key -> toSummary(key, viewer, resolvedAdminMode));
+        List<AuctionListingSummary> all = index != null && viewerId == null ? List.of() : AuctionItems.values().stream()
+                .filter(item -> resolvedAdminMode || (index == null && item.getState() == AuctionState.ACTIVE)
+                        || (viewerId != null && (viewerId.equals(item.getPlayerId())
+                        || viewerId.equals(item.getHighestBidderId()) || item.bidBy(viewerId) != null
+                        || item.isNotificationSubscriber(viewerId))))
+                .map(summarize)
                 .toList();
-        List<AuctionListingSummary> browseBase = all.stream()
+        List<AuctionListingSummary> browseBase = index != null ? index.page.stream().map(summarize).toList() : all.stream()
                 .filter(summary -> resolvedAdminMode || summary.state() == AuctionState.ACTIVE)
                 .toList();
-        List<AuctionModFilterSummary> modFilters = all.stream()
+        List<AuctionModFilterSummary> modFilters = index != null ? index.mods : all.stream()
                 .filter(summary -> summary.state() == AuctionState.ACTIVE)
                 .collect(() -> new HashMap<String, Integer>(), (counts, summary) -> {
                     HashSet<String> listedMods = new HashSet<>();
@@ -1923,19 +1937,37 @@ public class AuctionHouse {
                 .map(entry -> new AuctionModFilterSummary(entry.getKey(), modDisplayName(entry.getKey()), entry.getValue()))
                 .sorted(Comparator.comparing(summary -> summary.displayName().toLowerCase(Locale.ROOT)))
                 .toList();
-        List<AuctionListingSummary> browse = browseBase.stream()
+        List<AuctionListingSummary> browse = index != null ? browseBase : browseBase.stream()
                 .filter(summary -> matchesQuery(summary, safeQuery))
                 .sorted(comparatorFor(safeQuery.safeSort()))
                 .limit(120)
                 .toList();
+        // A manual or random display can point outside the first page of the default sort.
+        if (openAuctionId != null && browse.stream().noneMatch(entry -> openAuctionId.equals(entry.auctionId()))) {
+            AuctionItem target = getAuctionItem(openAuctionId);
+            if (index != null && target != null && !target.isExpired() && target.getState() == AuctionState.ACTIVE) {
+                var focused = new ArrayList<>(browse);
+                focused.addFirst(summarize.apply(target));
+                if (focused.size() > 120) focused.removeLast();
+                browse = List.copyOf(focused);
+            } else for (AuctionListingSummary entry : browseBase) {
+                if (openAuctionId.equals(entry.auctionId())) {
+                    var focused = new ArrayList<>(browse);
+                    focused.addFirst(entry);
+                    if (focused.size() > 120) focused.removeLast();
+                    browse = List.copyOf(focused);
+                    break;
+                }
+            }
+        }
         List<AuctionListingSummary> myBids = all.stream()
                 .filter(summary -> viewerId != null && summary.viewerHasBid())
-                .sorted(comparatorFor(AuctionSort.ENDING_SOON))
-                .toList();
+                .sorted(Comparator.comparing(AuctionListingSummary::canClaim).reversed().thenComparing(comparatorFor(AuctionSort.ENDING_SOON)))
+                .limit(256).toList();
         List<AuctionListingSummary> myAuctions = all.stream()
                 .filter(summary -> viewerId != null && viewerId.equals(summary.sellerId()))
-                .sorted(comparatorFor(AuctionSort.ENDING_SOON))
-                .toList();
+                .sorted(Comparator.comparing(AuctionListingSummary::canClaim).reversed().thenComparing(comparatorFor(AuctionSort.ENDING_SOON)))
+                .limit(256).toList();
         List<AuctionListingSummary> dashboardListings = buildPersonalDashboard(all, viewerId);
 
         List<UasAccountSnapshot> accounts = List.of();
@@ -1952,7 +1984,7 @@ public class AuctionHouse {
         }
         List<AuctionDeliveryEntry> deliveries = viewerId == null || deliveryData == null
                 ? List.of()
-                : deliveryData.getDeliveries(viewerId);
+                : deliveryData.getDeliveries(viewerId).stream().limit(128).toList();
         List<AuctionSavedSearch> savedSearches = viewer == null || viewer.getServer() == null || viewerId == null
                 ? List.of()
                 : AuctionSavedSearchSavedData.get(viewer.getServer()).list(viewerId);
@@ -1962,12 +1994,12 @@ public class AuctionHouse {
         AuctionAdminDashboardSnapshot adminDashboard = resolvedAdminMode
                 ? buildAdminDashboard(all, adminSavedData(viewer), deliveryData)
                 : AuctionAdminDashboardSnapshot.empty();
-        return new AuctionHouseSnapshot(browse, myBids, myAuctions, dashboardListings, deliveries, modFilters, savedSearches, accounts, primaryAccount, pendingListing, Config.listingFeeRate, message == null ? "" : message, success, resolvedAdminMode, adminDashboard);
+        return new AuctionHouseSnapshot(browse, myBids, myAuctions, dashboardListings, deliveries, modFilters.stream().limit(256).toList(), savedSearches.stream().limit(64).toList(), accounts.stream().limit(16).toList(), primaryAccount, pendingListing, Config.listingFeeRate, message == null ? "" : message, success, resolvedAdminMode, adminDashboard);
     }
 
     public List<AuctionListingSummary> buildAdminListingSummaries() {
         pruneExpiredPendingListings();
-        return getAuctionItems().values().stream()
+        return AuctionItems.values().stream()
                 .map(item -> toSummary(item, null, true))
                 .toList();
     }
@@ -2406,6 +2438,22 @@ public class AuctionHouse {
         markChanged("Auction storage marked dirty after listing removal.");
     }
 
+    public DisplayAuctions displayAuctions() {
+        DisplayAuctions current = displayAuctions;
+        if (current == null || (current.endingSoon() != null && current.endingSoon().isExpired())) {
+            current = DisplayAuctions.select(AuctionItems.values(), LocalDateTime.now());
+            displayAuctions = current;
+        }
+        return current;
+    }
+
+    java.util.Collection<AuctionItem> marketItems() { return AuctionItems.values(); }
+    boolean tradingBlocked() { return mutationsBlocked; }
+
+    boolean matchesSavedSearch(AuctionItem item, AuctionUiQuery query) {
+        return matchesQuery(toSummary(item, null, false), query);
+    }
+
     public AuctionItem getAuctionItem(UUID id) {
         return id == null ? null : this.AuctionItems.get(id);
     }
@@ -2493,8 +2541,7 @@ public class AuctionHouse {
         }
 
         refreshExpiredStates();
-        savedData.markChanged();
-
+        // Mutations already mark the auction store dirty. Let other dirty stores flush normally.
         try {
             ServerLevel overworld = server.getLevel(Level.OVERWORLD);
             if (overworld == null) {
@@ -2512,7 +2559,44 @@ public class AuctionHouse {
         }
     }
 
+    private final java.util.concurrent.atomic.AtomicLong marketRevision = new java.util.concurrent.atomic.AtomicLong();
+    private volatile BrowseIndex browseIndex;
+
+    public long marketRevision() { return marketRevision.get(); }
+
+    private record BrowseIndex(long revision, List<AuctionItem> page, List<AuctionModFilterSummary> mods,
+                               int restrictions, LocalDateTime expires) {}
+
+    // Cache only listing references, never a viewer's personalized summary or private bids.
+    private BrowseIndex firstPage() {
+        long revision = marketRevision();
+        int restrictions = Config.bannedAuctionEntries.hashCode();
+        LocalDateTime now = LocalDateTime.now();
+        BrowseIndex cached = browseIndex;
+        if (cached != null && cached.revision == revision && now.isBefore(cached.expires)
+                && cached.restrictions == restrictions) return cached;
+        var order = Comparator.comparing(AuctionItem::getDateOfEnd).thenComparing(AuctionItem::getAuctionId);
+        var page = new java.util.PriorityQueue<AuctionItem>(121, order.reversed());
+        var counts = new HashMap<String, Integer>();
+        for (AuctionItem item : AuctionItems.values()) {
+            if (item.getState() != AuctionState.ACTIVE || !now.isBefore(item.getDateOfEnd())) continue;
+            if (page.size() < 120 || order.compare(item, page.peek()) < 0) {
+                page.add(item);
+                if (page.size() > 120) page.poll();
+            }
+            item.countMods(counts, this::isBannedFromAuctions, this::itemModId);
+        }
+        List<AuctionItem> sorted = page.stream().sorted(order).toList();
+        var mods = counts.entrySet().stream()
+                .map(e -> new AuctionModFilterSummary(e.getKey(), modDisplayName(e.getKey()), e.getValue()))
+                .sorted(Comparator.comparing(m -> m.displayName().toLowerCase(Locale.ROOT))).toList();
+        return browseIndex = new BrowseIndex(revision, sorted, mods, restrictions,
+                sorted.isEmpty() ? LocalDateTime.MAX : sorted.getFirst().getDateOfEnd());
+    }
+
     private void markChanged(String message) {
+        marketRevision.incrementAndGet();
+        displayAuctions = null;
         if (savedData != null) {
             savedData.markChanged();
             this.storageHealth = AuctionStorageHealth.dirty(this.storageHealth, message);
@@ -2520,6 +2604,8 @@ public class AuctionHouse {
     }
 
     private void attachMutationTracking(AuctionItem item) {
+        marketRevision.incrementAndGet();
+        displayAuctions = null;
         if (item != null) {
             item.setChangeListener(() -> markChanged("Auction storage marked dirty after auction record mutation."));
         }
@@ -2640,6 +2726,10 @@ public class AuctionHouse {
         return selection;
     }
 
+    boolean validMarketAccount(UUID playerId, UUID accountId) {
+        return resolveBidderAccount(playerId, accountId).success();
+    }
+
     private AccountSelection resolveBidderAccount(UUID playerId, UUID requestedAccountId) {
         AccountSelection selection = resolvePlayerAccount(playerId, requestedAccountId);
         if (!selection.success()) {
@@ -2722,8 +2812,9 @@ public class AuctionHouse {
     }
 
     private void refreshExpiredStates() {
+        LocalDateTime now = LocalDateTime.now();
         for (AuctionItem item : AuctionItems.values()) {
-            if (item != null && item.getState() == AuctionState.ACTIVE && item.isExpired()) {
+            if (item.getState() == AuctionState.ACTIVE && now.isAfter(item.getDateOfEnd())) {
                 item.transitionTo(AuctionState.ENDED, "auction expired during storage save");
             }
         }
@@ -2739,7 +2830,7 @@ public class AuctionHouse {
             if (item == null
                     || item.getState() != AuctionState.ACTIVE
                     || item.isEndingSoonNotificationSent()
-                    || item.getNotificationSubscribers().isEmpty()
+                    || item.notificationSubscriberCount() == 0
                     || item.getDateOfEnd() == null) {
                 continue;
             }
@@ -2870,15 +2961,13 @@ public class AuctionHouse {
             return 0;
         }
         int processed = 0;
+        LocalDateTime now = LocalDateTime.now();
         for (AuctionItem item : AuctionItems.values()) {
-            if (item == null || processed >= limit) {
-                continue;
-            }
-            boolean shouldSettle = item.isExpired()
-                    && (item.getState() == AuctionState.ACTIVE
-                    || (item.getState() == AuctionState.ENDED
+            if (processed >= limit) break;
+            boolean shouldSettle = (item.getState() == AuctionState.ACTIVE || (item.getState() == AuctionState.ENDED
                     && item.getHighestBidderId() != null
-                    && !item.hasSuccessfulFinancialEvent(EVENT_AUCTION_PAYOUT)));
+                    && !item.hasSuccessfulFinancialEvent(EVENT_AUCTION_PAYOUT)))
+                    && now.isAfter(item.getDateOfEnd());
             if (shouldSettle) {
                 payoutAuctionItem(item.getAuctionId());
                 processed++;
@@ -2887,11 +2976,6 @@ public class AuctionHouse {
         return processed;
     }
     
-    @SubscribeEvent
-    public static void onServerTick (ServerTickEvent.Post event) {
-
-    }
-
     private AuctionActionResult activateAuction(UUID auctionId,
                                                 ServerPlayer player,
                                                 ItemStack escrowStack,
@@ -2934,6 +3018,7 @@ public class AuctionHouse {
         markChanged("Auction storage marked dirty after listing creation.");
         recordListingStats(item, player.getGameProfile().getName(), player.getServer());
         postAuctionEvent(new UasAuctionEvents.ListingCreated(eventSnapshot(item), player.getUUID()));
+        if (Config.searchAlerts && player.getServer() != null) MarketBook.get(player.getServer()).notifySearches(this, player.getServer(), item);
         sendAuctionCreatedMessage(player, item);
         return AuctionActionResult.ok("Auction created: " + item.getAuctionId(), item.getAuctionId());
     }
@@ -3066,7 +3151,7 @@ public class AuctionHouse {
         }
     }
 
-    private BigDecimal minimumAcceptedBid(AuctionItem item) {
+    BigDecimal minimumAcceptedBid(AuctionItem item) {
         if (item.getHighestBidderId() == null) {
             return item.getStartingBidPrice();
         }
@@ -3571,17 +3656,19 @@ public class AuctionHouse {
         }
         boolean viewerIsSeller = viewerId != null && viewerId.equals(item.getPlayerId());
         boolean sealedBid = item.isSealedBid();
-        boolean sealedBidRevealed = !sealedBid || adminMode || item.getState() != AuctionState.ACTIVE || item.isExpired();
+        boolean expired = item.isExpired();
+        boolean sealedBidRevealed = !sealedBid || adminMode || item.getState() != AuctionState.ACTIVE || expired;
         boolean viewerIsHighestBidder = viewerId != null && viewerId.equals(item.getHighestBidderId()) && sealedBidRevealed;
-        boolean viewerHasBid = viewerId != null && item.getBids().containsKey(viewerId);
-        BigDecimal viewerBid = viewerId == null ? BigDecimal.ZERO : item.getBids().getOrDefault(viewerId, BigDecimal.ZERO);
+        BigDecimal viewerBid = viewerId == null ? null : item.bidBy(viewerId);
+        boolean viewerHasBid = viewerBid != null;
+        if (!viewerHasBid) viewerBid = BigDecimal.ZERO;
         boolean reserveActive = item.hasReservePrice();
         boolean reserveMet = item.isReserveMet();
         boolean reserveVisible = reserveActive && (viewerIsSeller || adminMode);
         boolean hasWinningBidderForClaim = item.getHighestBidderId() != null && reserveMet;
         boolean viewerReceivesNotifications = viewerId != null && item.isNotificationSubscriber(viewerId);
-        int notificationSubscriberCount = item.getNotificationSubscribers().size();
-        boolean active = item.getState() == AuctionState.ACTIVE && !item.isExpired();
+        int notificationSubscriberCount = item.notificationSubscriberCount();
+        boolean active = item.getState() == AuctionState.ACTIVE && !expired;
         boolean buyoutAvailable = item.getBuyoutPrice()
                 .map(price -> sealedBid || item.getHighestBidderId() == null || item.getHighestBid().compareTo(price) < 0)
                 .orElse(false);
@@ -3589,7 +3676,7 @@ public class AuctionHouse {
         BigDecimal visibleCurrentBid = sealedBid && !sealedBidRevealed ? item.getStartingBidPrice() : item.getHighestBid();
         boolean canClaim = viewerId != null && canViewerClaimAuction(
                 item.getState(),
-                item.isExpired(),
+                expired,
                 viewerIsHighestBidder && reserveMet,
                 viewerIsSeller,
                 hasWinningBidderForClaim
@@ -3603,7 +3690,7 @@ public class AuctionHouse {
                 item.getDescription(),
                 AuctionCategory.categorize(stack),
                 stack.getRarity().name().toLowerCase(Locale.ROOT),
-                item.isExpired() && item.getState() == AuctionState.ACTIVE ? AuctionState.ENDED : item.getState(),
+                expired && item.getState() == AuctionState.ACTIVE ? AuctionState.ENDED : item.getState(),
                 item.getStartingBidPrice(),
                 visibleCurrentBid,
                 item.getBuyoutPrice().orElse(BigDecimal.ZERO),
@@ -3614,7 +3701,7 @@ public class AuctionHouse {
                 reserveActive,
                 reserveVisible,
                 reserveMet,
-                bidRecords.stream().filter(AuctionBidRecord::isAccepted).toList().size(),
+                (int) bidRecords.stream().filter(AuctionBidRecord::isAccepted).count(),
                 item.getHighestBidderId(),
                 item.getCreatedAt(),
                 item.getDateOfEnd(),

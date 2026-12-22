@@ -5,10 +5,13 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 import java.util.function.Consumer;
+
+import static net.austizz.ultimate_auction_system.client.AuctionTheme.*;
 
 public class AuctionButton extends AbstractButton {
     public enum Style {
@@ -22,6 +25,16 @@ public class AuctionButton extends AbstractButton {
 
     private final Consumer<AuctionButton> onPress;
     private Style style;
+    private Icon icon;
+    private Component label;
+
+    AuctionButton icon(Icon value, boolean only) {
+        if (only) {
+            icon = value;
+            setTooltip(Tooltip.create(getMessage()));
+        }
+        return this;
+    }
 
     public AuctionButton(int x, int y, int width, int height, Component message, Style style, Consumer<AuctionButton> onPress) {
         super(x, y, width, height, message);
@@ -31,6 +44,7 @@ public class AuctionButton extends AbstractButton {
 
     public AuctionButton setButtonStyle(Style style) {
         this.style = style == null ? Style.GRAY : style;
+        label = null;
         return this;
     }
 
@@ -49,8 +63,9 @@ public class AuctionButton extends AbstractButton {
         int y2 = y1 + height;
         boolean hovered = isHoveredOrFocused();
 
-        int border = active ? 0xFF000000 : 0xFF111111;
-        int highlight = active && hovered ? 0xFFFFFFFF : 0xFFE6E6E6;
+        boolean selected = style == Style.TAB_ACTIVE;
+        int border = active && hovered ? TEXT : INK;
+        int highlight = selected ? HEADING : active ? 0xFFE6E6E6 : 0xFF777777;
         int shadow = 0xFF202020;
         int fill = fillColor(hovered);
 
@@ -60,26 +75,48 @@ public class AuctionButton extends AbstractButton {
         graphics.fill(x1 + 1, y2 - 2, x2 - 1, y2 - 1, shadow);
 
         Font font = Minecraft.getInstance().font;
-        String label = trimToWidth(font, getMessage().getString(), width - 10);
-        int color = active ? textColor() : disabledTextColor();
-        Component renderedLabel = style == Style.GREEN || style == Style.CLAIMED
-                ? Component.literal(label).withStyle(ChatFormatting.BOLD)
-                : Component.literal(label);
-        graphics.drawCenteredString(font, renderedLabel, x1 + width / 2, y1 + (height - 8) / 2, color);
+        int color = selected ? GOLD : active ? textColor() : disabledTextColor();
+        if (icon != null) {
+            icon.draw(graphics, x1 + width / 2, y1 + height / 2, icon == Icon.SAVED ? GOLD : color);
+            return;
+        }
+        if (label == null) label = fitLabel(font);
+        if (active && style == Style.GREEN) {
+            graphics.drawString(font, label, x1 + (width - font.width(label)) / 2, y1 + (height - 8) / 2, 0xFF102810, false);
+        } else {
+            graphics.drawCenteredString(font, label, x1 + width / 2, y1 + (height - 8) / 2, color);
+        }
+    }
+
+    @Override
+    public void setMessage(Component message) {
+        super.setMessage(message);
+        label = null;
+    }
+
+    private Component fitLabel(Font font) {
+        boolean bold = style == Style.GREEN || style == Style.CLAIMED;
+        Component full = bold ? getMessage().copy().withStyle(ChatFormatting.BOLD) : getMessage();
+        int max = width - (width < 21 ? 3 : 6);
+        if (font.width(full) <= max) return full;
+        Component suffix = Component.literal("...").withStyle(full.getStyle());
+        String prefix = font.substrByWidth(full, Math.max(0, max - font.width(suffix))).getString();
+        if (getTooltip() == null) setTooltip(Tooltip.create(getMessage()));
+        return Component.literal(prefix).withStyle(full.getStyle()).append(suffix);
     }
 
     private int fillColor(boolean hovered) {
-        if (!active) {
+        if (!active && style != Style.TAB_ACTIVE) {
             if (style == Style.CLAIMED) {
                 return 0xFF314135;
             }
             return 0xFF2F2F2F;
         }
         return switch (style) {
-            case GREEN -> hovered ? 0xFF55FF55 : 0xFF3EFF47;
+            case GREEN -> hovered ? 0xFF85FF85 : 0xFF3EFF47;
             case RED -> hovered ? 0xFFFF6666 : 0xFFFF4545;
             case DARK -> hovered ? 0xFF4B4B4B : 0xFF2A2A2A;
-            case TAB_ACTIVE -> hovered ? 0xFF777777 : 0xFF606060;
+            case TAB_ACTIVE -> active && hovered ? HEADER : 0xFF383838;
             case CLAIMED -> hovered ? 0xFF516755 : 0xFF455A49;
             case GRAY -> hovered ? 0xFF747474 : 0xFF5B5B5B;
         };
@@ -96,21 +133,6 @@ public class AuctionButton extends AbstractButton {
 
     private int disabledTextColor() {
         return style == Style.CLAIMED ? 0xFF9DDBA2 : 0xFF8E8E8E;
-    }
-
-    private static String trimToWidth(Font font, String text, int maxWidth) {
-        if (text == null || text.isBlank() || maxWidth <= 0) {
-            return "";
-        }
-        if (font.width(text) <= maxWidth) {
-            return text;
-        }
-        String ellipsis = "...";
-        int end = text.length();
-        while (end > 0 && font.width(text.substring(0, end)) + font.width(ellipsis) > maxWidth) {
-            end--;
-        }
-        return text.substring(0, Math.max(0, end)) + ellipsis;
     }
 
     @Override

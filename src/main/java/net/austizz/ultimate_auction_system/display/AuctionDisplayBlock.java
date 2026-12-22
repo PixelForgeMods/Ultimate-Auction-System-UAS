@@ -45,10 +45,12 @@ public final class AuctionDisplayBlock extends BaseEntityBlock {
 
     @Override
     protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-        if (level.getBlockEntity(pos) instanceof AuctionDisplayBlockEntity display) {
-            return Shapes.box(0.0D, 0.0D, 0.0D, display.sizeX(), display.sizeY(), display.sizeZ());
-        }
         return Shapes.block();
+    }
+
+    @Override
+    protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+        return Shapes.empty();
     }
 
     @Override
@@ -78,12 +80,8 @@ public final class AuctionDisplayBlock extends BaseEntityBlock {
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (blockEntity instanceof AuctionDisplayBlockEntity display && player instanceof ServerPlayer serverPlayer) {
-            if (serverPlayer.isShiftKeyDown()) {
-                display.removeOrWarn(serverPlayer);
-            } else {
-                display.openAuction(serverPlayer);
-            }
+        if (blockEntity instanceof AuctionDisplayBlockEntity display) {
+            return display.use(player);
         }
         return InteractionResult.SUCCESS;
     }

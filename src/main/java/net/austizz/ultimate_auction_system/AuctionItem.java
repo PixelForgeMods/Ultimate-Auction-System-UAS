@@ -30,7 +30,15 @@ public class AuctionItem {
     private final List<ItemStack> contents;
     private final String title;
     private String description;
-    private final LocalDateTime dateOfEnd;
+    private volatile LocalDateTime dateOfEnd;
+    private UUID filledOrder;
+    UUID filledOrder() { return filledOrder; }
+    void markOrderFilled(UUID id) {
+        filledOrder = id;
+        markChanged();
+    }
+
+    private int extensions;
     private final LocalDateTime dateOfStart;
     private final LocalDateTime createdAt;
     private LocalDateTime updatedAt;
@@ -227,8 +235,23 @@ public class AuctionItem {
     }
 
     public UUID getAuctionId() { return auctionId; }
+    void countMods(java.util.Map<String, Integer> counts, java.util.function.Predicate<ItemStack> banned,
+                   java.util.function.Function<ItemStack, String> namespace) {
+        var seen = contents.size() > 1 ? new java.util.HashSet<String>() : null;
+        for (ItemStack stack : contents) {
+            if (banned.test(stack)) continue;
+            String id = namespace.apply(stack);
+            if (!id.isEmpty() && (seen == null || seen.add(id))) counts.merge(id, 1, Integer::sum);
+        }
+    }
+
+    boolean matchesLot(ItemStack sample) {
+        return !isBundle() && !sample.isEmpty() && ItemStack.matches(item, sample);
+    }
+
     public ItemStack getItem() { return item.copy(); }
     public List<ItemStack> getContents() { return contents.stream().map(ItemStack::copy).toList(); }
+    public ItemStack copyContent(int index) { return contents.get(index).copy(); }
     public boolean isBundle() { return contents.size() > 1; }
     public int getContentStackCount() { return contents.size(); }
     public int getTotalItemCount() { return contents.stream().mapToInt(ItemStack::getCount).sum(); }
@@ -261,6 +284,8 @@ public class AuctionItem {
     public ConcurrentSkipListMap<UUID, BigDecimal> getBids() { return new ConcurrentSkipListMap<>(bids); }
     public synchronized List<AuctionBidRecord> getBidRecords() { return List.copyOf(bidRecords); }
     public synchronized List<AuctionFinancialEvent> getFinancialEvents() { return List.copyOf(financialEvents); }
+    BigDecimal bidBy(UUID bidder) { return bids.get(bidder); }
+    public int notificationSubscriberCount() { return notificationSubscribers.size(); }
     public List<UUID> getNotificationSubscribers() { return List.copyOf(notificationSubscribers); }
     public boolean isEndingSoonNotificationSent() { return endingSoonNotificationSent; }
     public AuctionState getState() { return state; }
@@ -450,6 +475,13 @@ public class AuctionItem {
             return recordRejectedBid(bidderId, bidderAccountId, bid, AuctionBidResult.REJECTED_TOO_LOW, "Bid must be higher than the current price.");
         }
 
+        if (Config.antiSnipe && !isSealedBid() && !bidderId.equals(highestBidderId.get())
+                && !bidderId.equals(playerId) && extensions < Config.maxExtensions
+                && (buyoutPrice == null || bid.compareTo(buyoutPrice) < 0)
+                && !dateOfEnd.isAfter(LocalDateTime.now().plusSeconds(Config.snipeWindowSeconds))) {
+            dateOfEnd = dateOfEnd.plusSeconds(Config.extensionSeconds);
+            extensions++;
+        }
         highestBid.set(bid);
         highestBidderId.set(bidderId);
         bids.put(bidderId, bid);
@@ -789,6 +821,8 @@ public class AuctionItem {
         tag.putUUID("sellerAccountId", this.sellerAccountId);
         tag.putString("description", this.description == null ? "" : this.description);
         tag.putInt("itemQuantity", getItemQuantity());
+        if (filledOrder != null) tag.putUUID("filledOrder", filledOrder);
+        tag.putInt("extensions", extensions);
         tag.putString("dateOfEnd", this.dateOfEnd.toString());
         tag.putString("dateOfStart", this.dateOfStart.toString());
         tag.putString("createdAt", this.createdAt.toString());
@@ -940,6 +974,8 @@ public class AuctionItem {
                     notificationSubscribers,
                     endingSoonNotificationSent
             );
+            if (tag.hasUUID("filledOrder")) auction.filledOrder = tag.getUUID("filledOrder");
+            auction.extensions = Math.max(0, tag.getInt("extensions"));
             if (auction.validateForPersistence().isPresent()) {
                 return Optional.empty();
             }

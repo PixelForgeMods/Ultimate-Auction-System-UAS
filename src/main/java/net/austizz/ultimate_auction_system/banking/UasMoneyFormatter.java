@@ -20,6 +20,20 @@ public final class UasMoneyFormatter {
     private UasMoneyFormatter() {
     }
 
+    /** Snapshot values are also used for minimum bids and balance previews. Never abbreviate them. */
+    public static String exact(BigDecimal amount) {
+        BigDecimal value = amount == null ? BigDecimal.ZERO : amount;
+        String digits = value.abs().stripTrailingZeros().toPlainString();
+        int point = digits.indexOf('.');
+        int end = point < 0 ? digits.length() : point;
+        StringBuilder text = new StringBuilder(value.signum() < 0 ? "-$" : "$");
+        for (int i = 0; i < end; i++) {
+            if (i > 0 && (end - i) % 3 == 0) text.append(',');
+            text.append(digits.charAt(i));
+        }
+        return text.append(digits, end, digits.length()).toString();
+    }
+
     public static String display(BigDecimal amount) {
         BigDecimal safeAmount = amount == null ? BigDecimal.ZERO : amount;
         String apiFormatted = formatThroughUbsApi(safeAmount);

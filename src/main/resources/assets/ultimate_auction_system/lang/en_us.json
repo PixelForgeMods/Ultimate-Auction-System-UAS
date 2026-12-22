@@ -88,6 +88,86 @@
   "Auction Ended": "Auction Ended",
   "Auction Ending Soon": "Auction Ending Soon",
   "Auction Force-Cancelled": "Auction Force-Cancelled",
+  "Revert": "Revert",
+  "Scroll to zoom • Shift for fine adjustments": "Scroll to zoom • Shift for fine adjustments",
+  "Clear search": "Clear search",
+  "Inspect": "Inspect",
+  "Force Cancel": "Force Cancel",
+  "Retry Pay": "Retry Pay",
+  "Create": "Create",
+  "Watch": "Watch",
+  "Remove": "Remove",
+  "Add": "Add",
+  "Back": "Back",
+  "Continue": "Continue",
+  "Cancel this auction?": "Cancel this auction?",
+  "A cancellation fee may apply to the seller account.": "A cancellation fee may apply to the seller account.",
+  "Buy now for {0}": "Buy now for %1$s",
+  "Select up to {0} stacks to sell together.": "Select up to %1$s stacks to sell together.",
+  "Listing details": "Listing details",
+  "block.ultimate_auction_system.auction_display": "Auction Display",
+  "After purchase": "After purchase",
+  "After bid": "After bid",
+  "Opening": "Opening",
+  "Reserve limit": "Reserve limit",
+  "Optional": "Optional",
+  "Cancellation fee {0}": "Cancellation fee %1$s",
+  "Duration {0} min to {1} h": "Duration %1$s min to %2$s h",
+  "Check auction duration": "Check auction duration",
+  "Please try again.": "Please try again.",
+  "Instruction unavailable.": "Instruction unavailable.",
+  "Limit reached. Remove an entry first.": "Limit reached. Remove an entry first.",
+  "Check your listing prices.": "Check your listing prices.",
+  "Check the account and limit.": "Check the account and limit.",
+  "Remove your previous auto-bid first.": "Remove your previous auto-bid first.",
+  "New match for {0} • {1}": "New match for %1$s • %2$s",
+  "Auto-bid limit reached • {0}": "Auto-bid limit reached • %1$s",
+  "Instruction stopped • {0}": "Instruction stopped • %1$s",
+  "Market tools": "Market tools",
+  "Sale prices": "Sale prices",
+  "Auto-bids": "Auto-bids",
+  "Buy orders": "Buy orders",
+  "Receipt": "Receipt",
+  "Templates": "Templates",
+  "Search alerts": "Search alerts",
+  "Claim all": "Claim all",
+  "Loading…": "Loading…",
+  "Updated.": "Updated.",
+  "{0} • PgUp / PgDn": "%1$s • PgUp / PgDn",
+  "Use prices": "Use prices",
+  "Save template": "Save template",
+  "Enabled": "Enabled",
+  "Disabled": "Disabled",
+  "Enable auto-bid": "Enable auto-bid",
+  "Place order": "Place order",
+  "Spending limit": "Spending limit",
+  "Change account": "Change account",
+  "Review": "Review",
+  "No settled sales for this exact stack yet.": "No settled sales for this exact stack yet.",
+  "{0} sales • Average {1} • Median {2}": "%1$s sales • Average %2$s • Median %3$s",
+  "Suggested start {0} • Buyout {1}": "Suggested start %1$s • Buyout %2$s",
+  "Sale {0} of {1} • {2}": "Sale %1$s of %2$s • %3$s",
+  "Sales volume": "Sales volume",
+  "Final price": "Final price",
+  "Listing fee": "Listing fee",
+  "Cancellation fee": "Cancellation fee",
+  "Sales tax": "Sales tax",
+  "Seller payout": "Seller payout",
+  "No completed payments yet.": "No completed payments yet.",
+  "While online, bid the next minimum up to your limit. This can trigger a buyout.": "While online, bid the next minimum up to your limit. This can trigger a buyout.",
+  "While online, buy one identical stack at the cheapest available buyout within your limit.": "While online, buy one identical stack at the cheapest available buyout within your limit.",
+  "Last {0}s • +{1}s up to {2} times": "Last %1$ss • +%2$ss up to %3$s times",
+  "Spending limit {0}": "Spending limit %1$s",
+  "Save a search in Filters to enable alerts here.": "Save a search in Filters to enable alerts here.",
+  "Save these prices, terms and description for your next listing.": "Save these prices, terms and description for your next listing.",
+  "Open a listing and choose Market tools to get started.": "Open a listing and choose Market tools to get started.",
+  "Start {0} • {1} min": "Start %1$s • %2$s min",
+  "Remove your previous order first.": "Remove your previous order first.",
+  "Lots claimed • {0}": "Lots claimed • %1$s",
+  "Start {0} • {1} h": "Start %1$s • %2$s h",
+  "Collect all wins and unsold lots in batches while online. Check Deliveries if your inventory fills up.": "Collect all wins and unsold lots in batches while online. Check Deliveries if your inventory fills up.",
+  "Collected {0} • {1} queued": "Collected %1$s • %2$s queued",
+  "AUCTION HOUSE": "AUCTION HOUSE",
   "Auction House": "Auction House",
   "Auction Payout": "Auction Payout",
   "Auction Refund Failed": "Auction Refund Failed",
@@ -882,4 +962,22 @@
   ,"Done": "Done"
   ,"DISPLAY EDIT MODE": "DISPLAY EDIT MODE"
   ,"Right-click a display • Shift twice to exit": "Right-click a display • Shift twice to exit"
+  ,"No Auction currently Displayed.": "No Auction currently Displayed."
+  ,"No bidder": "No bidder"
+  ,"Highest bid: {0}: {1}": "Highest bid: %1$s: %2$s"
+  ,"Ends in: {0}": "Ends in: %1$s"
+  ,"Listings {0}-{1} of {2}": "Listings %1$s-%2$s of %3$s"
+  ,"List view": "List view"
+  ,"Grid view": "Grid view"
+  ,"Details": "Details"
+  ,"Auction details": "Auction details"
+  ,"Previous page": "Previous page"
+  ,"{0}s": "%1$ss"
+  ,"Confirm buyout": "Confirm buyout"
+  ,"Buyout for {0}": "Buyout for %1$s"
+  ,"Review Bid": "Review Bid"
+  ,"Raise": "Raise"
+  ,"Leading": "Leading"
+  ,"Click a listing for details": "Click a listing for details"
+  ,"Reset filters": "Reset"
 }

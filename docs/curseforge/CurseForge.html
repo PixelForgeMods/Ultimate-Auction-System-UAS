@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ultimate Auction System 1.2.0 – CurseForge copy</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#171717;color:#f6f5f2;font:16px/1.6 system-ui, sans-serif}main,header>div{max-width:860px;margin:auto;padding:0 20px}
+header{background:#242423;border-bottom:1px solid #494844;position:sticky;top:0;z-index:1}header>div{padding-block:14px}nav,.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}nav{justify-content:space-between}
+button,select{background:#353532;color:#fff;border:1px solid #676763;border-radius:6px;padding:8px 13px;font:600 14px system-ui;cursor:pointer}select{font-size:16px}button:hover{border-color:white}button.primary{background:#ffbf40;color:#241a00;border-color:#ffc55a}small{display:block;color:#ceccc6;margin-top:8px}article{margin:26px 0 56px}h2,h3{line-height:1.2}h2{font-size:29px}h3{font-size:22px;margin-top:34px}a{color:inherit}li{margin:6px 0}article img{height:auto;max-width:100%;display:block}article[hidden]{display:none}
+</style></head>
+<body><header><div><nav><select aria-label="Choose content" id="part"><option value="description">Project description</option><option value="changelog">1.2.0 changelog</option></select>
+<div class="actions"><button class="primary" data-format="rich">Copy formatted</button><button data-format="html">Copy HTML</button><button data-format="text">Copy plain text</button></div></nav>
+<small id="status" role="status">For the visual editor, use Copy formatted. For the source editor, use Copy HTML. Both include inline colors.</small></div></header>
+<main><article id="description"><h2><span style="color: rgb(230, 126, 35);">Ultimate Auction System</span></h2>
+<p>Turn your spawn into a player-run auction house. Put a rare sword on display, sell a mining kit as one lot, or set a limit on the next Elytra that comes up for sale.</p>
+<p><strong><span style="color: rgb(39, 174, 96);">Minecraft 1.21.1 · NeoForge</span> · Requires <a href="https://www.curseforge.com/minecraft/mc-mods/ultimate-banking-system-ubs"><span style="color: rgb(230, 126, 35);"><u>Ultimate Banking System</u></span></a> 2.1.1 or newer</strong></p>
+<p><img src="https://raw.githubusercontent.com/PixelForgeMods/Ultimate-Auction-System-UAS/210bd81c9e83fd5535dd9992d60af4e08bc7e608/docs/curseforge/auction-hall.png" alt="An Auction Teller between two live displays showing a diamond sword and a golden apple, each with a starting bid and countdown" width="100%" style="max-width: 100%; height: auto;" /></p>
+<h3><span style="color: rgb(230, 126, 35);">Build a market players can walk through</span></h3>
+<p>Place an <strong><span style="color: rgb(39, 174, 96);">Auction Teller</span></strong> at the counter and use display blocks to showcase live listings. Choose a specific auction or let the display rotate through items. Adjust the size, position, angle and spin to fit your build. Players can right-click a display to open that auction directly.</p>
+<p><em>The hall above is a custom build. UAS provides the teller, terminals and interactive displays.</em></p>
+<h3><span style="color: rgb(230, 126, 35);">Find the right auction</span></h3>
+<p>Type <strong><span style="color: rgb(39, 174, 96);">/ah</span></strong> to browse listings from anywhere. Search by item or seller, filter by mod, category, price or time left, and switch between grid and list views. Star a listing to follow it, or save a search and get an alert when a new match appears while you’re online.</p>
+<p><img src="https://raw.githubusercontent.com/PixelForgeMods/Ultimate-Auction-System-UAS/210bd81c9e83fd5535dd9992d60af4e08bc7e608/docs/curseforge/auction-house.png" alt="Auction House grid with filters, current bids, buyout prices, watched items and time remaining" width="100%" style="max-width: 100%; height: auto;" /></p>
+<h3><span style="color: rgb(230, 126, 35);">Sell a single item or a whole kit</span></h3>
+<p>A diamond pickaxe, 64 torches and 16 steaks can go to one buyer in one auction. Give the bundle a name, set the opening bid and closing time, then check the listing fee before you confirm. Save the terms as a template for your next sale.</p>
+<p><img src="https://raw.githubusercontent.com/PixelForgeMods/Ultimate-Auction-System-UAS/210bd81c9e83fd5535dd9992d60af4e08bc7e608/docs/curseforge/mining-kit.png" alt="Deep Caves Mining Kit listing with three stacks, a $650 starting bid, a $1,400 buyout and an $850 reserve" width="100%" style="max-width: 100%; height: auto;" /></p>
+<ul>
+<li><strong><span style="color: rgb(39, 174, 96);">Buyout</span></strong> lets a buyer pay a fixed price and end the auction immediately.</li>
+<li><strong><span style="color: rgb(39, 174, 96);">Hidden reserve</span></strong> protects your minimum sale price.</li>
+<li><strong><span style="color: rgb(39, 174, 96);">Sealed bids</span></strong> keep competing offers private until the auction ends.</li>
+</ul>
+<h3><span style="color: rgb(230, 126, 35);">See what players actually paid</span></h3>
+<p>Open <strong><span style="color: rgb(39, 174, 96);">Market tools → Sale prices</span></strong> to compare up to 30 completed sales of the same stack. Quantity and item properties matter, so an enchanted tool and a plain one have separate histories. Check the average and median, then apply suggested opening and buyout prices to your draft.</p>
+<p><img src="https://raw.githubusercontent.com/PixelForgeMods/Ultimate-Auction-System-UAS/210bd81c9e83fd5535dd9992d60af4e08bc7e608/docs/curseforge/price-history.png" alt="Sale price chart for 18 example sales, with average, median and a highlighted sale" width="100%" style="max-width: 100%; height: auto;" /></p>
+<h3><span style="color: rgb(230, 126, 35);">Set a limit and get back to playing</span></h3>
+<p>Check the seller’s completed sales and the listing’s <a href="https://raw.githubusercontent.com/PixelForgeMods/Ultimate-Auction-System-UAS/210bd81c9e83fd5535dd9992d60af4e08bc7e608/docs/curseforge/bid-history.png"><span style="color: rgb(230, 126, 35);"><u>bid history</u></span></a> before you commit. Use <strong><span style="color: rgb(39, 174, 96);">auto-bidding</span></strong> to raise your offer by the minimum needed, up to your limit. If you want one identical stack from any eligible seller, place a <strong><span style="color: rgb(39, 174, 96);">buy order</span></strong> instead. It takes the cheapest available buyout within your budget.</p>
+<p><img src="https://raw.githubusercontent.com/PixelForgeMods/Ultimate-Auction-System-UAS/210bd81c9e83fd5535dd9992d60af4e08bc7e608/docs/curseforge/auto-bid.png" alt="Auto-bid confirmation for four diamonds showing a $100 current bid and a $160 spending limit" width="100%" style="max-width: 100%; height: auto;" /></p>
+<p>Both tools pause while you’re offline. A buy order can fill immediately. Setting a limit doesn’t lock up the full amount. UBS holds funds when a bid is placed and charges for a buyout when it goes through.</p>
+<h3><span style="color: rgb(230, 126, 35);">Collect your winnings</span></h3>
+<p>Ultimate Banking System holds bids in escrow, refunds outbid players and pays sellers. Buyers and sellers can check a <a href="https://raw.githubusercontent.com/PixelForgeMods/Ultimate-Auction-System-UAS/210bd81c9e83fd5535dd9992d60af4e08bc7e608/docs/curseforge/receipt.png"><span style="color: rgb(230, 126, 35);"><u>private sale receipt</u></span></a> for the final price, tax and payout. Use <strong><span style="color: rgb(39, 174, 96);">Claim all</span></strong> to collect wins and unsold lots. If your inventory fills up, check <strong><span style="color: rgb(39, 174, 96);">Deliveries</span></strong>.</p>
+<h3><span style="color: rgb(230, 126, 35);">For server owners</span></h3>
+<p>Set fees, taxes, bid increments, listing limits and auction durations. Enable optional anti-sniping to extend an auction when someone bids in its final seconds. You control the bidding window, extension length and maximum number of extensions.</p>
+<p><img src="https://raw.githubusercontent.com/PixelForgeMods/Ultimate-Auction-System-UAS/210bd81c9e83fd5535dd9992d60af4e08bc7e608/docs/curseforge/admin-dashboard.png" alt="UAS admin dashboard showing auction activity, sales, fees, tax and moderation tools" width="100%" style="max-width: 100%; height: auto;" /></p>
+<p>Review suspicious activity, restrict items, manage player access and recover failed settlements from the admin tools. UAS also integrates with the UBS web dashboard and supports optional NeoEssentials leaderboards.</p>
+<h3><span style="color: rgb(230, 126, 35);">Getting started</span></h3>
+<ol>
+<li>Install <strong>NeoForge for Minecraft 1.21.1</strong> and use <strong>Java 21</strong>.</li>
+<li>Install <strong>UAS</strong> and <a href="https://www.curseforge.com/minecraft/mc-mods/ultimate-banking-system-ubs"><span style="color: rgb(230, 126, 35);"><u><strong>Ultimate Banking System 2.1.1+</strong></u></span></a> on the server and every client. Use matching UAS versions.</li>
+<li>Open <strong><span style="color: rgb(39, 174, 96);">/ah</span></strong> and select your UBS account to start trading. Server operators can run <strong><span style="color: rgb(39, 174, 96);">/uas status</span></strong> to check the setup.</li>
+</ol>
+<p><strong><span style="color: rgb(230, 126, 35);">Languages</span></strong> · English, Dutch, German and French</p>
+<p><em>Screenshots use sample listings and balances. Available features and fees depend on your server’s settings.</em></p></article><article id="changelog" hidden><h2><span style="color: rgb(230, 126, 35);">Ultimate Auction System 1.2.0 — Auction House &amp; Market Tools</span></h2>
+<p><strong><span style="color: rgb(230, 126, 35);">Before updating</span></strong></p>
+<p>Back up your world. The network protocol has changed, so install <strong>UAS 1.2.0 on the server and every client</strong>. Use Java 21 and <a href="https://www.curseforge.com/minecraft/mc-mods/ultimate-banking-system-ubs"><span style="color: rgb(230, 126, 35);"><u>Ultimate Banking System 2.1.1 or newer</u></span></a> for Minecraft 1.21.1 on NeoForge.</p>
+<p><em>These notes cover changes since the 1.0.0 release on CurseForge.</em></p>
+<h3><span style="color: rgb(230, 126, 35);">Trading and price history</span></h3>
+<ul>
+<li>Added price charts, averages, medians and suggested listing prices based on up to 30 completed sales of matching stacks.</li>
+<li>Added seller profiles, private transaction receipts and reusable listing templates.</li>
+<li>Added automatic bidding with a spending limit and one-time buy orders for the cheapest eligible matching stack. Both pause while the player is offline.</li>
+<li>Added optional anti-sniping with configurable timing and an extension cap. Disabled by default.</li>
+<li>Added alerts for saved searches and a <strong><span style="color: rgb(39, 174, 96);">Claim all</span></strong> button that collects wins and unsold lots in batches.</li>
+</ul>
+<h3><span style="color: rgb(230, 126, 35);">Auction House and displays</span></h3>
+<ul>
+<li>Reworked browsing, bid history, item selection, auction creation, account selection and confirmation dialogs. Improved keyboard navigation, tooltips and feedback sounds.</li>
+<li>Added live listing updates and synchronized the displayed fees, duration limits and bidding rules with the server.</li>
+<li>Added interactive auction displays with configurable holograms, item rotation, sizing and an in-game editor. Updated the Auction Teller and terminal models.</li>
+<li>Fixed overlapping display labels and improved click detection on large displays. Recognized legacy UAS labels and marker blocks are cleaned up as chunks load.</li>
+<li>Fixed the Auction House pausing the single-player server while open.</li>
+</ul>
+<h3><span style="color: rgb(230, 126, 35);">Performance and server tools</span></h3>
+<ul>
+<li>Reduced display rendering work, repeated auction scans and unnecessary network updates. The Auction House now sends changed listings during live updates.</li>
+<li>In a 10,000-listing test, changing one listing sent 476 bytes compared with 20,339 bytes for a full page.</li>
+<li>Added protection against repeat purchases when a saved order is older than its completed auction.</li>
+<li>Added UBS web dashboard tools for moderation, recovery and audit history. Added optional NeoEssentials leaderboards and restored compatibility with the Ages of War auction bridge.</li>
+<li>Updated English, Dutch, German and French translations.</li>
+</ul></article></main>
+<script>
+const choice=document.querySelector('#part'), note=document.querySelector('#status');
+const active=()=>document.getElementById(choice.value);
+function show(){
+  choice.value=location.hash==='#changelog'?'changelog':'description';
+  document.querySelectorAll('article').forEach(section=>section.hidden=section!==active());
+  note.textContent='For the visual editor, use Copy formatted. For the source editor, use Copy HTML. Both include inline colors.';
+  window.scrollTo(0,0);
+}
+choice.onchange=()=>{location.hash=choice.value};
+window.addEventListener('hashchange',show);show();
+function selectBody(){
+  const selection=window.getSelection(), range=document.createRange();
+  range.selectNodeContents(active());selection.removeAllRanges();selection.addRange(range);
+}
+async function copy(format){
+  const area=active(), html=area.innerHTML.trim(), text=area.innerText.trim();
+  const data={'text/plain':format==='html'?html:text};
+  if(format==='rich')data['text/html']=html;
+  let ok=false;
+  try{
+    if(navigator.clipboard && window.ClipboardItem){
+      const parts=Object.fromEntries(Object.entries(data).map(([type,value])=>[type,new Blob([value],{type})]));
+      await navigator.clipboard.write([new ClipboardItem(parts)]);ok=true;
+    }
+  }catch{}
+  if(!ok){
+    selectBody();
+    const handle=e=>{if(!e.clipboardData)return;e.preventDefault();for(const [type,value] of Object.entries(data))e.clipboardData.setData(type,value)};
+    document.addEventListener('copy',handle);
+    try{ok=document.execCommand('copy')}catch{}finally{document.removeEventListener('copy',handle)}
+    if(ok)window.getSelection().removeAllRanges();
+  }
+  note.textContent=ok?choice.selectedOptions[0].text+' copied. '+(format==='rich'?'Paste into the CurseForge visual editor.':format==='html'?'Paste into an HTML source field.':'Ready to paste.'):'The formatted section is selected. Press Ctrl+C or Command+C to copy it.';
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>copy(b.dataset.format));
+</script></body></html>

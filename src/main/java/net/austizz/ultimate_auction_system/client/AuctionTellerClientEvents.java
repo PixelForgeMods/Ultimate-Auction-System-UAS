@@ -14,6 +14,11 @@ public final class AuctionTellerClientEvents {
     }
 
     @SubscribeEvent
+    public static void registerGavel(net.neoforged.neoforge.client.event.ModelEvent.RegisterAdditional event) {
+        event.register(AuctionTellerRenderer.GAVEL);
+    }
+
+    @SubscribeEvent
     public static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(UasEntities.AUCTION_TELLER.get(), AuctionTellerRenderer::new);
         event.registerBlockEntityRenderer(UasBlockEntities.AUCTION_DISPLAY.get(), AuctionDisplayRenderer::new);

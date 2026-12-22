@@ -48,7 +48,7 @@ public record AuctionAccountSummary(
                 snapshot.accountId(),
                 snapshot.bankId(),
                 snapshot.accountTypeLabel(),
-                UasMoneyFormatter.display(snapshot.balance()),
+                UasMoneyFormatter.exact(snapshot.balance()),
                 snapshot.primary(),
                 snapshot.frozen(),
                 snapshot.frozenReason()

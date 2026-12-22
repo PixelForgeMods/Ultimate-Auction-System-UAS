@@ -3,6 +3,7 @@ package net.austizz.ultimate_auction_system.display;
 import net.austizz.ultimate_auction_system.AuctionHouse;
 import net.austizz.ultimate_auction_system.AuctionItem;
 import net.austizz.ultimate_auction_system.AuctionState;
+import net.austizz.ultimate_auction_system.DisplayAuctions;
 import net.austizz.ultimate_auction_system.UltimateAuctionSystem;
 import net.austizz.ultimate_auction_system.i18n.UasTranslations;
 import net.austizz.ultimate_auction_system.registry.UasBlockEntities;
@@ -13,16 +14,19 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
-import java.util.Comparator;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
@@ -43,6 +47,7 @@ public final class AuctionDisplayBlockEntity extends BlockEntity {
     private String displayedName = "";
     private String displayedPrice = "0";
     private String displayedEnd = "";
+    private String displayedBidder = "";
     private int displayedCount;
     private boolean displayedBundle;
     private float modelX;
@@ -58,6 +63,16 @@ public final class AuctionDisplayBlockEntity extends BlockEntity {
     private long nextRotation;
     private UUID pendingRemovePlayer;
     private long pendingRemoveUntil;
+    /** Stable per-display entropy used to initialize the local RANDOM selector. */
+    private long randomSeed = UUID.randomUUID().getLeastSignificantBits();
+    /** Persisted SplitMix state: RANDOM displays never use the world time as their selector. */
+    private long randomState = randomSeed;
+    private UUID randomAuctionId;
+    private long nextRandomSelection;
+    private AABB bounds;
+    private long endEpochSecond;
+    private AuctionItem lastSelection;
+    private BigDecimal lastPrice;
 
     public AuctionDisplayBlockEntity(BlockPos pos, BlockState state) {
         super(UasBlockEntities.AUCTION_DISPLAY.get(), pos, state);
@@ -69,56 +84,92 @@ public final class AuctionDisplayBlockEntity extends BlockEntity {
             return;
         }
         display.nextRefresh = time + REFRESH_TICKS;
-        display.refresh((net.minecraft.server.level.ServerLevel) level, time >= display.nextRotation);
+        display.refresh((ServerLevel) level, time);
     }
 
-    private void refresh(net.minecraft.server.level.ServerLevel level, boolean rotate) {
+    private void refresh(ServerLevel level, long time) {
         AuctionHouse house = UltimateAuctionSystem.auctionHouse;
         if (house == null) return;
-        List<AuctionItem> active = house.getAuctionItems().values().stream()
-                .filter(item -> item != null && item.getState() == AuctionState.ACTIVE && !item.isExpired())
-                .toList();
-        AuctionItem selected = select(active, level.getGameTime());
+        AuctionItem selected = select(house, time);
         if (selected == null) {
+            if (selectedAuction == null && displayedItem.isEmpty()) return;
             clearDisplay();
         } else {
-            List<ItemStack> contents = selected.getContents();
-            if (rotate && contents.size() > 1) {
-                rotationIndex = (rotationIndex + 1) % contents.size();
-                nextRotation = level.getGameTime() + ROTATION_TICKS;
+            boolean changed = selected != lastSelection;
+            boolean rotate = selected.isBundle() && time >= nextRotation;
+            if (changed || rotate) {
+                rotationIndex = changed ? 0 : (rotationIndex + 1) % selected.getContentStackCount();
+                nextRotation = time + ROTATION_TICKS;
+                displayedItem = selected.copyContent(rotationIndex);
+                selectedAuction = selected.getAuctionId();
+                displayedName = selected.getDisplayTitle();
+                displayedEnd = selected.getDateOfEnd().toString();
+                endEpochSecond = selected.getDateOfEnd().atZone(ZoneId.systemDefault()).toEpochSecond();
+                displayedBundle = selected.isBundle();
+                displayedCount = displayedBundle ? selected.getContentStackCount() : displayedItem.getCount();
             }
-            ItemStack item = contents.get(Math.min(rotationIndex, contents.size() - 1));
-            selectedAuction = selected.getAuctionId();
-            displayedItem = item.copy();
-            displayedName = selected.getDisplayTitle();
-            displayedPrice = selected.getHighestBid().stripTrailingZeros().toPlainString();
-            displayedEnd = selected.getDateOfEnd().toString();
-            displayedBundle = selected.isBundle();
-            displayedCount = displayedBundle ? selected.getContentStackCount() : item.getCount();
+            UUID bidderId = selected.isSealedBid() ? null : selected.getHighestBidderId();
+            String bidder = bidderId == null ? "" : playerName(level, bidderId);
+            var price = DisplayAuctions.publicPrice(selected);
+            if (!changed && !rotate && price.equals(lastPrice) && displayedBidder.equals(bidder)) return;
+            lastPrice = price;
+            displayedPrice = price.stripTrailingZeros().toPlainString();
+            displayedBidder = bidder;
         }
-        setChanged();
-        level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        lastSelection = selected;
+        syncDisplay();
     }
 
-    private AuctionItem select(List<AuctionItem> active, long gameTime) {
-        if (active.isEmpty()) {
-            return null;
-        }
-        if (displayType == AuctionDisplayType.MANUAL) {
-            return active.stream().filter(item -> item.getAuctionId().equals(manualAuction)).findFirst().orElse(null);
-        }
-        if (displayType == AuctionDisplayType.RANDOM) {
-            return active.get((int) Math.floorMod(gameTime / ROTATION_TICKS, active.size()));
-        }
-        Comparator<AuctionItem> comparator = switch (displayType) {
-            case MOST_WATCHED -> Comparator.comparingInt((AuctionItem item) -> item.getNotificationSubscribers().size()).reversed()
-                    .thenComparing(AuctionItem::getDateOfEnd);
-            case ENDING_SOON -> Comparator.comparing(AuctionItem::getDateOfEnd);
-            case RANDOM -> Comparator.comparing(AuctionItem::getAuctionId);
-            case HIGHEST_BID, MANUAL -> Comparator.comparing(AuctionItem::getHighestBid).reversed()
-                    .thenComparing(AuctionItem::getDateOfEnd);
+    private void syncDisplay() {
+        setChanged();
+        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), Block.UPDATE_CLIENTS);
+    }
+
+    private AuctionItem select(AuctionHouse house, long gameTime) {
+        return switch (displayType) {
+            case MANUAL -> activeItem(house, manualAuction);
+            case ENDING_SOON -> house.displayAuctions().endingSoon();
+            case MOST_WATCHED -> house.displayAuctions().mostWatched();
+            case HIGHEST_BID -> house.displayAuctions().highestBid();
+            case RANDOM -> selectRandom(house, gameTime);
         };
-        return active.stream().sorted(comparator).findFirst().orElse(null);
+    }
+
+    private static AuctionItem activeItem(AuctionHouse house, UUID id) {
+        AuctionItem item = house.getAuctionItem(id);
+        return item != null && item.getState() == AuctionState.ACTIVE && !item.isExpired()
+                && item.getContentStackCount() > 0 ? item : null;
+    }
+
+    private AuctionItem selectRandom(AuctionHouse house, long gameTime) {
+        if (gameTime < nextRandomSelection) {
+            AuctionItem current = activeItem(house, randomAuctionId);
+            if (current != null) return current;
+        }
+        List<AuctionItem> active = house.displayAuctions().active();
+        if (active.isEmpty()) return null;
+        if (active.size() == 1 && active.getFirst().getAuctionId().equals(randomAuctionId)) return active.getFirst();
+
+        randomState = nextRandomState(randomState);
+        int index = (int) Math.floorMod(randomState, active.size());
+        if (active.size() > 1 && randomAuctionId != null && randomAuctionId.equals(active.get(index).getAuctionId())) {
+            randomState = nextRandomState(randomState);
+            index = (int) Math.floorMod(randomState, active.size());
+            if (randomAuctionId.equals(active.get(index).getAuctionId())) index = (index + 1) % active.size();
+        }
+        AuctionItem selected = active.get(index);
+        randomAuctionId = selected.getAuctionId();
+        // Desynchronise rotation times too, so placed-together displays do not refresh in lockstep.
+        randomState = nextRandomState(randomState);
+        nextRandomSelection = gameTime + ROTATION_TICKS + Math.floorMod(randomState, REFRESH_TICKS);
+        return selected;
+    }
+
+    private static long nextRandomState(long value) {
+        long mixed = value + 0x9E3779B97F4A7C15L;
+        mixed = (mixed ^ (mixed >>> 30)) * 0xBF58476D1CE4E5B9L;
+        mixed = (mixed ^ (mixed >>> 27)) * 0x94D049BB133111EBL;
+        return mixed ^ (mixed >>> 31);
     }
 
     private void clearDisplay() {
@@ -127,6 +178,8 @@ public final class AuctionDisplayBlockEntity extends BlockEntity {
         displayedName = "";
         displayedPrice = "0";
         displayedEnd = "";
+        endEpochSecond = 0;
+        displayedBidder = "";
         displayedCount = 0;
         displayedBundle = false;
     }
@@ -136,7 +189,45 @@ public final class AuctionDisplayBlockEntity extends BlockEntity {
         displayType = type == null ? AuctionDisplayType.HIGHEST_BID : type;
         sizeX = clamp(x); sizeY = clamp(y); sizeZ = clamp(z);
         manualAuction = auctionId;
-        setChanged();
+        randomSeed = nextRandomState(randomSeed ^ worldPosition.asLong() ^ player.getUUID().getLeastSignificantBits());
+        randomState = randomSeed;
+        randomAuctionId = null;
+        nextRandomSelection = 0L;
+        bounds = null;
+        nextRefresh = 0;
+        syncDisplay();
+    }
+
+    public AABB bounds() {
+        if (bounds == null) {
+            bounds = new AABB(worldPosition.getX(), worldPosition.getY(), worldPosition.getZ(),
+                    worldPosition.getX() + sizeX, worldPosition.getY() + sizeY, worldPosition.getZ() + sizeZ);
+        }
+        return bounds;
+    }
+
+    @Override
+    public void onLoad() {
+        super.onLoad();
+        if (level != null && !isRemoved()) DisplayTargets.of(level).add(this);
+    }
+
+    @Override
+    public void setRemoved() {
+        if (level != null) DisplayTargets.of(level).remove(this);
+        super.setRemoved();
+    }
+
+    private static String playerName(ServerLevel level, UUID playerId) {
+        ServerPlayer player = level.getServer().getPlayerList().getPlayer(playerId);
+        return player == null ? playerId.toString().substring(0, 8) : player.getGameProfile().getName();
+    }
+
+    public InteractionResult use(net.minecraft.world.entity.player.Player player) {
+        if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
+        if (serverPlayer.isShiftKeyDown()) removeOrWarn(serverPlayer);
+        else openAuction(serverPlayer);
+        return InteractionResult.SUCCESS;
     }
 
     public void loadItemConfiguration(ServerPlayer player, CompoundTag tag) {
@@ -155,7 +246,10 @@ public final class AuctionDisplayBlockEntity extends BlockEntity {
     public ItemStack displayedItem() { return displayedItem; }
     public String displayedName() { return displayedName; }
     public String displayedPrice() { return displayedPrice; }
+    public String formattedDisplayedPrice() { return "$" + displayedPrice; }
+    public long endEpochSecond() { return endEpochSecond; }
     public String displayedEnd() { return displayedEnd; }
+    public String displayedBidder() { return displayedBidder; }
     public int displayedCount() { return displayedCount; }
     public boolean displayedBundle() { return displayedBundle; }
     public float modelX() { return modelX; }
@@ -170,16 +264,24 @@ public final class AuctionDisplayBlockEntity extends BlockEntity {
     public boolean applyTransform(ServerPlayer player, float x, float y, float z,
                                   float pitch, float yaw, float roll, float scale, boolean spinning) {
         if (!canRemove(player)) return false;
-        modelX = clamp(x, -2.0F, 2.0F);
-        modelY = clamp(y, -2.0F, 2.0F);
-        modelZ = clamp(z, -2.0F, 2.0F);
-        modelPitch = normalizeAngle(pitch);
-        modelYaw = normalizeAngle(yaw);
-        modelRoll = normalizeAngle(roll);
-        modelScale = clamp(scale, 0.1F, 4.0F);
+        x = clamp(x, -2.0F, 2.0F);
+        y = clamp(y, -2.0F, 2.0F);
+        z = clamp(z, -2.0F, 2.0F);
+        pitch = normalizeAngle(pitch);
+        yaw = normalizeAngle(yaw);
+        roll = normalizeAngle(roll);
+        scale = clamp(scale, 0.1F, 4.0F);
+        if (modelX == x && modelY == y && modelZ == z && modelPitch == pitch && modelYaw == yaw
+                && modelRoll == roll && modelScale == scale && this.spinning == spinning) return true;
+        modelX = x;
+        modelY = y;
+        modelZ = z;
+        modelPitch = pitch;
+        modelYaw = yaw;
+        modelRoll = roll;
+        modelScale = scale;
         this.spinning = spinning;
-        setChanged();
-        if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 3);
+        syncDisplay();
         return true;
     }
 
@@ -231,19 +333,29 @@ public final class AuctionDisplayBlockEntity extends BlockEntity {
     @Override
     protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
         super.loadAdditional(tag, registries);
-        if (tag.hasUUID("Owner")) owner = tag.getUUID("Owner");
+        owner = tag.hasUUID("Owner") ? tag.getUUID("Owner") : null;
         displayType = AuctionDisplayType.fromToken(tag.getString("Type"));
-        if (tag.hasUUID("ManualAuction")) manualAuction = tag.getUUID("ManualAuction");
+        manualAuction = tag.hasUUID("ManualAuction") ? tag.getUUID("ManualAuction") : null;
         sizeX = clamp(tag.getInt("SizeX")); sizeY = clamp(tag.getInt("SizeY")); sizeZ = clamp(tag.getInt("SizeZ"));
-        if (tag.hasUUID("SelectedAuction")) selectedAuction = tag.getUUID("SelectedAuction");
+        selectedAuction = tag.hasUUID("SelectedAuction") ? tag.getUUID("SelectedAuction") : null;
         displayedName = tag.getString("Name"); displayedPrice = tag.getString("Price"); displayedEnd = tag.getString("End");
+        displayedBidder = tag.getString("Bidder");
         displayedCount = tag.getInt("Count");
         displayedBundle = tag.getBoolean("Bundle");
         modelX = tag.getFloat("ModelX"); modelY = tag.getFloat("ModelY"); modelZ = tag.getFloat("ModelZ");
         modelPitch = tag.getFloat("ModelPitch"); modelYaw = tag.getFloat("ModelYaw"); modelRoll = tag.getFloat("ModelRoll");
         modelScale = tag.contains("ModelScale") ? clamp(tag.getFloat("ModelScale"), 0.1F, 4.0F) : 1.0F;
         spinning = tag.getBoolean("Spinning");
-        if (tag.contains("Item")) displayedItem = ItemStack.parseOptional(registries, tag.getCompound("Item"));
+        randomSeed = tag.contains("RandomSeed") ? tag.getLong("RandomSeed") : UUID.randomUUID().getLeastSignificantBits();
+        randomState = tag.contains("RandomState") ? tag.getLong("RandomState")
+                : nextRandomState(randomSeed ^ worldPosition.asLong());
+        randomAuctionId = tag.hasUUID("RandomAuction") ? tag.getUUID("RandomAuction") : null;
+        nextRandomSelection = tag.getLong("NextRandomSelection");
+        displayedItem = tag.contains("Item") ? ItemStack.parseOptional(registries, tag.getCompound("Item")) : ItemStack.EMPTY;
+        endEpochSecond = tag.getLong("EndEpochSecond");
+        bounds = null;
+        lastSelection = null;
+        nextRefresh = 0;
     }
 
     @Override
@@ -254,10 +366,16 @@ public final class AuctionDisplayBlockEntity extends BlockEntity {
         if (manualAuction != null) tag.putUUID("ManualAuction", manualAuction);
         if (selectedAuction != null) tag.putUUID("SelectedAuction", selectedAuction);
         tag.putString("Name", displayedName); tag.putString("Price", displayedPrice); tag.putString("End", displayedEnd); tag.putInt("Count", displayedCount);
+        tag.putString("Bidder", displayedBidder);
+        tag.putLong("EndEpochSecond", endEpochSecond);
         tag.putBoolean("Bundle", displayedBundle);
         tag.putFloat("ModelX", modelX); tag.putFloat("ModelY", modelY); tag.putFloat("ModelZ", modelZ);
         tag.putFloat("ModelPitch", modelPitch); tag.putFloat("ModelYaw", modelYaw); tag.putFloat("ModelRoll", modelRoll);
         tag.putFloat("ModelScale", modelScale); tag.putBoolean("Spinning", spinning);
+        tag.putLong("RandomSeed", randomSeed);
+        tag.putLong("RandomState", randomState);
+        if (randomAuctionId != null) tag.putUUID("RandomAuction", randomAuctionId);
+        tag.putLong("NextRandomSelection", nextRandomSelection);
         if (!displayedItem.isEmpty()) tag.put("Item", displayedItem.save(registries));
     }
 

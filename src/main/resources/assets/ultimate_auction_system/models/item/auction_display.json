@@ -1,6 +1,35 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "minecraft:block/block",
   "textures": {
-    "layer0": "ultimate_auction_system:item/auction_display_invisible"
-  }
+    "particle": "#gem",
+    "stone": "minecraft:block/polished_blackstone",
+    "trim": "minecraft:block/gold_block",
+    "gem": "minecraft:block/emerald_block",
+    "felt": "minecraft:block/red_wool"
+  },
+  "display": {
+    "gui": {
+      "rotation": [
+        24,
+        225,
+        0
+      ],
+      "scale": [
+        0.8,
+        0.8,
+        0.8
+      ]
+    }
+  },
+  "elements": [
+    {"name":"Pedestal","from":[1,0,1],"to":[15,2,15],"faces":{"north":{"texture":"#stone"},"south":{"texture":"#stone"},"east":{"texture":"#stone"},"west":{"texture":"#stone"},"up":{"texture":"#stone"},"down":{"texture":"#stone"}}},
+    {"name":"Band","from":[1.5,2,1.5],"to":[14.5,3,14.5],"faces":{"north":{"texture":"#trim"},"south":{"texture":"#trim"},"east":{"texture":"#trim"},"west":{"texture":"#trim"},"up":{"texture":"#trim"},"down":{"texture":"#trim"}}},
+    {"name":"Cushion","from":[2.5,3,2.5],"to":[13.5,4,13.5],"faces":{"north":{"texture":"#felt"},"south":{"texture":"#felt"},"east":{"texture":"#felt"},"west":{"texture":"#felt"},"up":{"texture":"#felt"},"down":{"texture":"#felt"}}},
+    {"name":"Crystal tip","from":[7,6,7],"to":[9,7,9],"faces":{"north":{"texture":"#gem"},"south":{"texture":"#gem"},"east":{"texture":"#gem"},"west":{"texture":"#gem"},"up":{"texture":"#gem"},"down":{"texture":"#gem"}}},
+    {"name":"Crystal base","from":[6,7,6],"to":[10,8,10],"faces":{"north":{"texture":"#gem"},"south":{"texture":"#gem"},"east":{"texture":"#gem"},"west":{"texture":"#gem"},"up":{"texture":"#gem"},"down":{"texture":"#gem"}}},
+    {"name":"Crystal bevel","from":[5,8,5],"to":[11,9,11],"faces":{"north":{"texture":"#gem"},"south":{"texture":"#gem"},"east":{"texture":"#gem"},"west":{"texture":"#gem"},"up":{"texture":"#gem"},"down":{"texture":"#gem"}}},
+    {"name":"Crystal","from":[4,9,4],"to":[12,13,12],"faces":{"north":{"texture":"#gem"},"south":{"texture":"#gem"},"east":{"texture":"#gem"},"west":{"texture":"#gem"},"up":{"texture":"#gem"},"down":{"texture":"#gem"}}},
+    {"name":"Crystal crown","from":[5,13,5],"to":[11,14,11],"faces":{"north":{"texture":"#gem"},"south":{"texture":"#gem"},"east":{"texture":"#gem"},"west":{"texture":"#gem"},"up":{"texture":"#gem"},"down":{"texture":"#gem"}}},
+    {"name":"Crystal table","from":[6,14,6],"to":[10,15,10],"faces":{"north":{"texture":"#gem"},"south":{"texture":"#gem"},"east":{"texture":"#gem"},"west":{"texture":"#gem"},"up":{"texture":"#gem"},"down":{"texture":"#gem"}}}
+  ]
 }

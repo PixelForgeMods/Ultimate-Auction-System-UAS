@@ -88,6 +88,86 @@
   "Auction Ended": "Veiling afgelopen",
   "Auction Ending Soon": "Veiling eindigt snel",
   "Auction Force-Cancelled": "Veiling geforceerd geannuleerd",
+  "Revert": "Herstellen",
+  "Scroll to zoom • Shift for fine adjustments": "Scroll om te zoomen • Shift voor fijne aanpassing",
+  "Clear search": "Zoekopdracht wissen",
+  "Inspect": "Bekijken",
+  "Force Cancel": "Annuleren",
+  "Retry Pay": "Opnieuw betalen",
+  "Create": "Plaatsen",
+  "Watch": "Volgen",
+  "Remove": "Verwijderen",
+  "Add": "Toevoegen",
+  "Back": "Terug",
+  "Continue": "Verder",
+  "Cancel this auction?": "Deze veiling annuleren?",
+  "A cancellation fee may apply to the seller account.": "Er kunnen annuleringskosten in rekening worden gebracht op de verkopersrekening.",
+  "Buy now for {0}": "Koop nu voor %1$s",
+  "Select up to {0} stacks to sell together.": "Kies maximaal %1$s stapels om samen te verkopen.",
+  "Listing details": "Veilinggegevens",
+  "block.ultimate_auction_system.auction_display": "Veilingvitrine",
+  "After purchase": "Na aankoop",
+  "After bid": "Na bod",
+  "Opening": "Startbod",
+  "Reserve limit": "Minimum",
+  "Optional": "Optioneel",
+  "Cancellation fee {0}": "Annuleringskosten %1$s",
+  "Duration {0} min to {1} h": "Duur %1$s min tot %2$s u",
+  "Check auction duration": "Controleer de veilingduur",
+  "Please try again.": "Probeer het opnieuw.",
+  "Instruction unavailable.": "Opdracht niet beschikbaar.",
+  "Limit reached. Remove an entry first.": "Limiet bereikt. Verwijder eerst een regel.",
+  "Check your listing prices.": "Controleer je prijzen.",
+  "Check the account and limit.": "Controleer de rekening en limiet.",
+  "Remove your previous auto-bid first.": "Verwijder eerst je vorige autobod.",
+  "New match for {0} • {1}": "Nieuw voor %1$s • %2$s",
+  "Auto-bid limit reached • {0}": "Biedlimiet bereikt • %1$s",
+  "Instruction stopped • {0}": "Opdracht gestopt • %1$s",
+  "Market tools": "Marktopties",
+  "Sale prices": "Verkoopprijzen",
+  "Auto-bids": "Autobieden",
+  "Buy orders": "Kooporders",
+  "Receipt": "Bon",
+  "Templates": "Sjablonen",
+  "Search alerts": "Zoekmeldingen",
+  "Claim all": "Alles ophalen",
+  "Loading…": "Laden…",
+  "Updated.": "Bijgewerkt.",
+  "{0} • PgUp / PgDn": "%1$s • PgUp / PgDn",
+  "Use prices": "Prijzen toepassen",
+  "Save template": "Sjabloon opslaan",
+  "Enabled": "Aan",
+  "Disabled": "Uit",
+  "Enable auto-bid": "Autobod starten",
+  "Place order": "Order plaatsen",
+  "Spending limit": "Bestedingslimiet",
+  "Change account": "Rekening wijzigen",
+  "Review": "Controleren",
+  "No settled sales for this exact stack yet.": "Nog geen afgeronde verkopen voor deze stapel.",
+  "{0} sales • Average {1} • Median {2}": "%1$s verkopen • Gemiddeld %2$s • Mediaan %3$s",
+  "Suggested start {0} • Buyout {1}": "Adviesprijs %1$s • Direct kopen %2$s",
+  "Sale {0} of {1} • {2}": "Verkoop %1$s van %2$s • %3$s",
+  "Sales volume": "Omzet",
+  "Final price": "Eindprijs",
+  "Listing fee": "Plaatsingskosten",
+  "Cancellation fee": "Annuleringskosten",
+  "Sales tax": "Verkoopbelasting",
+  "Seller payout": "Uitbetaling verkoper",
+  "No completed payments yet.": "Nog geen betalingen afgerond.",
+  "While online, bid the next minimum up to your limit. This can trigger a buyout.": "Bied online telkens het minimumbod tot je limiet. Dit kan leiden tot directe aankoop.",
+  "While online, buy one identical stack at the cheapest available buyout within your limit.": "Koop online één identieke stapel tegen de laagste directe koopprijs binnen je limiet.",
+  "Last {0}s • +{1}s up to {2} times": "Laatste %1$ss • +%2$ss tot %3$s keer",
+  "Spending limit {0}": "Bestedingslimiet %1$s",
+  "Save a search in Filters to enable alerts here.": "Sla een zoekopdracht op bij Filters om hier meldingen aan te zetten.",
+  "Save these prices, terms and description for your next listing.": "Bewaar prijzen, voorwaarden en beschrijving voor je volgende veiling.",
+  "Open a listing and choose Market tools to get started.": "Open een veiling en kies Marktopties om te beginnen.",
+  "Start {0} • {1} min": "Start %1$s • %2$s min",
+  "Remove your previous order first.": "Verwijder eerst je vorige order.",
+  "Lots claimed • {0}": "Kavels opgehaald • %1$s",
+  "Start {0} • {1} h": "Start %1$s • %2$s u",
+  "Collect all wins and unsold lots in batches while online. Check Deliveries if your inventory fills up.": "Haal online alle gewonnen en onverkochte kavels in groepen op. Kijk bij Leveringen als je inventaris vol is.",
+  "Collected {0} • {1} queued": "Opgehaald %1$s • %2$s in de rij",
+  "AUCTION HOUSE": "VEILINGHUIS",
   "Auction House": "Veilinghuis",
   "Auction Payout": "Veilinguitbetaling",
   "Auction Refund Failed": "Veilingterugbetaling mislukt",
@@ -882,4 +962,22 @@
   ,"Done": "Klaar"
   ,"DISPLAY EDIT MODE": "DISPLAY-BEWERKINGSMODUS"
   ,"Right-click a display • Shift twice to exit": "Rechtsklik op een display • Shift tweemaal om te stoppen"
+  ,"No Auction currently Displayed.": "Momenteel geen veiling weergegeven."
+  ,"No bidder": "Geen bieder"
+  ,"Highest bid: {0}: {1}": "Hoogste bod: %1$s: %2$s"
+  ,"Ends in: {0}": "Eindigt over: %1$s"
+  ,"Listings {0}-{1} of {2}": "Aanbiedingen %1$s-%2$s van %3$s"
+  ,"List view": "Lijstweergave"
+  ,"Grid view": "Rasterweergave"
+  ,"Details": "Details"
+  ,"Auction details": "Veilingdetails"
+  ,"Previous page": "Vorige pagina"
+  ,"{0}s": "%1$ss"
+  ,"Confirm buyout": "Directe aankoop bevestigen"
+  ,"Buyout for {0}": "Direct kopen voor %1$s"
+  ,"Review Bid": "Bod controleren"
+  ,"Raise": "Verhogen"
+  ,"Leading": "Voorop"
+  ,"Click a listing for details": "Klik op een veiling voor details"
+  ,"Reset filters": "Wissen"
 }

@@ -88,6 +88,86 @@
   "Auction Ended": "Auktion beendet",
   "Auction Ending Soon": "Auktion endet bald",
   "Auction Force-Cancelled": "Auktion erzwungen abgebrochen",
+  "Revert": "Zurücksetzen",
+  "Scroll to zoom • Shift for fine adjustments": "Scrollen zum Zoomen • Umschalt für Feineinstellung",
+  "Clear search": "Suche löschen",
+  "Inspect": "Prüfen",
+  "Force Cancel": "Abbrechen",
+  "Retry Pay": "Erneut zahlen",
+  "Create": "Erstellen",
+  "Watch": "Beobachten",
+  "Remove": "Entfernen",
+  "Add": "Hinzufügen",
+  "Back": "Zurück",
+  "Continue": "Weiter",
+  "Cancel this auction?": "Diese Auktion abbrechen?",
+  "A cancellation fee may apply to the seller account.": "Das Verkäuferkonto kann mit einer Stornogebühr belastet werden.",
+  "Buy now for {0}": "Sofort kaufen für %1$s",
+  "Select up to {0} stacks to sell together.": "Wähle bis zu %1$s Stapel für ein gemeinsames Angebot.",
+  "Listing details": "Angebotsdetails",
+  "block.ultimate_auction_system.auction_display": "Auktionsvitrine",
+  "After purchase": "Nach dem Kauf",
+  "After bid": "Nach dem Gebot",
+  "Opening": "Startgebot",
+  "Reserve limit": "Mindestpreis",
+  "Optional": "Optional",
+  "Cancellation fee {0}": "Stornogebühr %1$s",
+  "Duration {0} min to {1} h": "Dauer %1$s Min. bis %2$s Std.",
+  "Check auction duration": "Auktionsdauer prüfen",
+  "Please try again.": "Bitte erneut versuchen.",
+  "Instruction unavailable.": "Auftrag nicht verfügbar.",
+  "Limit reached. Remove an entry first.": "Limit erreicht. Zuerst Eintrag entfernen.",
+  "Check your listing prices.": "Preise überprüfen.",
+  "Check the account and limit.": "Konto und Limit überprüfen.",
+  "Remove your previous auto-bid first.": "Vorheriges Automatikgebot entfernen.",
+  "New match for {0} • {1}": "Neuer Treffer für %1$s • %2$s",
+  "Auto-bid limit reached • {0}": "Gebotslimit erreicht • %1$s",
+  "Instruction stopped • {0}": "Auftrag gestoppt • %1$s",
+  "Market tools": "Marktoptionen",
+  "Sale prices": "Verkaufspreise",
+  "Auto-bids": "Auto-Gebote",
+  "Buy orders": "Kaufaufträge",
+  "Receipt": "Beleg",
+  "Templates": "Vorlagen",
+  "Search alerts": "Suchalarme",
+  "Claim all": "Alle abholen",
+  "Loading…": "Wird geladen…",
+  "Updated.": "Aktualisiert.",
+  "{0} • PgUp / PgDn": "%1$s • Bild ↑ / Bild ↓",
+  "Use prices": "Übernehmen",
+  "Save template": "Vorlage speichern",
+  "Enabled": "Aktiv",
+  "Disabled": "Inaktiv",
+  "Enable auto-bid": "Auto-Gebot starten",
+  "Place order": "Auftrag erteilen",
+  "Spending limit": "Ausgabenlimit",
+  "Change account": "Konto ändern",
+  "Review": "Prüfen",
+  "No settled sales for this exact stack yet.": "Noch keine abgeschlossenen Verkäufe für diesen Stapel.",
+  "{0} sales • Average {1} • Median {2}": "%1$s Verkäufe • Schnitt %2$s • Median %3$s",
+  "Suggested start {0} • Buyout {1}": "Startvorschlag %1$s • Sofortkauf %2$s",
+  "Sale {0} of {1} • {2}": "Verkauf %1$s von %2$s • %3$s",
+  "Sales volume": "Umsatz",
+  "Final price": "Endpreis",
+  "Listing fee": "Einstellgebühr",
+  "Cancellation fee": "Stornogebühr",
+  "Sales tax": "Verkaufssteuer",
+  "Seller payout": "Verkäufererlös",
+  "No completed payments yet.": "Noch keine Zahlungen abgeschlossen.",
+  "While online, bid the next minimum up to your limit. This can trigger a buyout.": "Online automatisch das Mindestgebot bis zum Limit bieten. Das kann einen Sofortkauf auslösen.",
+  "While online, buy one identical stack at the cheapest available buyout within your limit.": "Online einen identischen Stapel zum günstigsten Sofortkaufpreis innerhalb des Limits kaufen.",
+  "Last {0}s • +{1}s up to {2} times": "Letzte %1$ss • +%2$ss bis zu %3$s Mal",
+  "Spending limit {0}": "Ausgabenlimit %1$s",
+  "Save a search in Filters to enable alerts here.": "Unter Filter eine Suche speichern, um hier Alarme zu aktivieren.",
+  "Save these prices, terms and description for your next listing.": "Preise, Bedingungen und Beschreibung für die nächste Auktion speichern.",
+  "Open a listing and choose Market tools to get started.": "Auktion öffnen und Marktoptionen wählen.",
+  "Start {0} • {1} min": "Start %1$s • %2$s Min.",
+  "Remove your previous order first.": "Vorherigen Auftrag entfernen.",
+  "Lots claimed • {0}": "Lose abgeholt • %1$s",
+  "Start {0} • {1} h": "Start %1$s • %2$s Std.",
+  "Collect all wins and unsold lots in batches while online. Check Deliveries if your inventory fills up.": "Gewonnene und unverkaufte Lose online in Gruppen abholen. Bei vollem Inventar unter Lieferungen nachsehen.",
+  "Collected {0} • {1} queued": "Abgeholt %1$s • %2$s ausstehend",
+  "AUCTION HOUSE": "AUKTIONSHAUS",
   "Auction House": "Auktionshaus",
   "Auction Payout": "Auktionsauszahlung",
   "Auction Refund Failed": "Auktionsrueckerstattung fehlgeschlagen",
@@ -882,4 +962,22 @@
   ,"Done": "Fertig"
   ,"DISPLAY EDIT MODE": "DISPLAY-BEARBEITUNGSMODUS"
   ,"Right-click a display • Shift twice to exit": "Rechtsklick auf ein Display • Zweimal Shift zum Beenden"
+  ,"No Auction currently Displayed.": "Derzeit keine Auktion angezeigt."
+  ,"No bidder": "Kein Bieter"
+  ,"Highest bid: {0}: {1}": "Höchstes Gebot: %1$s: %2$s"
+  ,"Ends in: {0}": "Endet in: %1$s"
+  ,"Listings {0}-{1} of {2}": "Angebote %1$s-%2$s von %3$s"
+  ,"List view": "Listenansicht"
+  ,"Grid view": "Rasteransicht"
+  ,"Details": "Details"
+  ,"Auction details": "Auktionsdetails"
+  ,"Previous page": "Vorherige Seite"
+  ,"{0}s": "%1$s Sek."
+  ,"Confirm buyout": "Sofortkauf bestätigen"
+  ,"Buyout for {0}": "Sofortkauf für %1$s"
+  ,"Review Bid": "Gebot prüfen"
+  ,"Raise": "Erhöhen"
+  ,"Leading": "Führend"
+  ,"Click a listing for details": "Angebot für Details anklicken"
+  ,"Reset filters": "Zurücksetzen"
 }

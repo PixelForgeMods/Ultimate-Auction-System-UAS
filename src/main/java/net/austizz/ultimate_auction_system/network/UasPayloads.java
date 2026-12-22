@@ -4,17 +4,18 @@ import net.austizz.ultimate_auction_system.AuctionActionResult;
 import net.austizz.ultimate_auction_system.AuctionAdminSavedData;
 import net.austizz.ultimate_auction_system.AuctionCategory;
 import net.austizz.ultimate_auction_system.AuctionDeliverySavedData;
+import net.austizz.ultimate_auction_system.AuctionFormat;
 import net.austizz.ultimate_auction_system.AuctionHouse;
 import net.austizz.ultimate_auction_system.AuctionHouseSnapshot;
-import net.austizz.ultimate_auction_system.AuctionFormat;
 import net.austizz.ultimate_auction_system.AuctionSavedSearchSavedData;
 import net.austizz.ultimate_auction_system.AuctionSort;
 import net.austizz.ultimate_auction_system.AuctionUiQuery;
 import net.austizz.ultimate_auction_system.UltimateAuctionSystem;
 import net.austizz.ultimate_auction_system.api.UasPermissionAction;
 import net.austizz.ultimate_auction_system.api.UasPermissions;
+import net.austizz.ultimate_auction_system.display.AuctionDisplayBlockEntity;
+import net.austizz.ultimate_auction_system.display.DisplayTargets;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.level.GameType;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -28,39 +29,50 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import java.util.HashMap;
-import java.util.Map;
 
 @EventBusSubscriber(modid = UltimateAuctionSystem.MODID)
 public final class UasPayloads {
     private UasPayloads() {
     }
 
-    private static final Map<UUID, GameType> DISPLAY_EDITOR_PREVIOUS_MODES = new HashMap<>();
-
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
-        PayloadRegistrar registrar = event.registrar("1");
+        PayloadRegistrar registrar = event.registrar("2");
         registrar.playToServer(AuctionActionPayload.TYPE, AuctionActionPayload.STREAM_CODEC, UasPayloads::handleAuctionAction);
         registrar.playToServer(AuctionAdminActionPayload.TYPE, AuctionAdminActionPayload.STREAM_CODEC, UasPayloads::handleAuctionAdminAction);
         registrar.playToServer(DisplayEditSelectPayload.TYPE, DisplayEditSelectPayload.STREAM_CODEC, UasPayloads::handleDisplayEditSelect);
         registrar.playToServer(DisplayOpenPayload.TYPE, DisplayOpenPayload.STREAM_CODEC, UasPayloads::handleDisplayOpen);
         registrar.playToServer(DisplayEditTransformPayload.TYPE, DisplayEditTransformPayload.STREAM_CODEC, UasPayloads::handleDisplayEditTransform);
-        registrar.playToServer(DisplayEditSpectatorPayload.TYPE, DisplayEditSpectatorPayload.STREAM_CODEC, UasPayloads::handleDisplayEditSpectator);
+        registrar.playToServer(MarketRequestPayload.TYPE, MarketRequestPayload.CODEC, (request, context) ->
+                context.enqueueWork(() -> {
+                    if (!(context.player() instanceof ServerPlayer player)) return;
+                    var session = sessions.get(player);
+                    AuctionHouse house = UltimateAuctionSystem.auctionHouse;
+                    if (house == null || session == null || session.data().adminMode()) return;
+                    var book = net.austizz.ultimate_auction_system.MarketBook.get(player.server);
+                    PacketDistributor.sendToPlayer(player, new MarketReportPayload(request.request(), book.handle(house, player, request)));
+                }));
+        registrar.playToClient(MarketReportPayload.TYPE, MarketReportPayload.CODEC, (report, context) ->
+                context.enqueueWork(() -> ClientPayloadInvoker.invoke("handleMarketReport", report)));
+        registrar.playToClient(AuctionDelta.TYPE, AuctionDelta.CODEC, (delta, context) ->
+                context.enqueueWork(() -> ClientPayloadInvoker.invoke("handleDelta", delta)));
         registrar.playToClient(AuctionSnapshotPayload.TYPE, AuctionSnapshotPayload.STREAM_CODEC, UasPayloads::handleAuctionSnapshot);
         registrar.playToClient(DisplayEditModePayload.TYPE, DisplayEditModePayload.STREAM_CODEC, UasPayloads::handleDisplayEditMode);
         registrar.playToClient(DisplayEditorPayload.TYPE, DisplayEditorPayload.STREAM_CODEC, UasPayloads::handleDisplayEditor);
     }
 
     public static void openAuctionHouse(ServerPlayer player) {
+        sessions.remove(player);
         sendSnapshot(player, AuctionUiQuery.defaults(), "", true, false, null);
     }
 
     public static void openAuctionHouse(ServerPlayer player, UUID auctionId) {
+        sessions.remove(player);
         sendSnapshot(player, AuctionUiQuery.defaults(), "", true, false, auctionId);
     }
 
     public static void openAdminAuctionHouse(ServerPlayer player) {
+        sessions.remove(player);
         sendSnapshot(player, AuctionUiQuery.defaults(), "", true, true, null);
     }
 
@@ -71,6 +83,14 @@ public final class UasPayloads {
     private static void handleAuctionAction(AuctionActionPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) {
+                return;
+            }
+            if ("LIVE".equals(payload.action())) {
+                poll(player);
+                return;
+            }
+            if ("CLOSE".equals(payload.action())) {
+                sessions.remove(player);
                 return;
             }
             AuctionUiQuery query = queryFrom(payload);
@@ -315,9 +335,8 @@ public final class UasPayloads {
     private static void handleDisplayEditSelect(DisplayEditSelectPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player) || player.level().isClientSide()) return;
-            if (player.distanceToSqr(payload.pos().getX() + 0.5D, payload.pos().getY() + 0.5D, payload.pos().getZ() + 0.5D) > 64.0D) return;
-            if (player.level().getBlockEntity(payload.pos()) instanceof net.austizz.ultimate_auction_system.display.AuctionDisplayBlockEntity display
-                    && display.canRemove(player)) {
+            AuctionDisplayBlockEntity display = DisplayTargets.targeted(player, payload.pos());
+            if (display != null && display.canRemove(player)) {
                 PacketDistributor.sendToPlayer(player, new DisplayEditModePayload(false));
                 PacketDistributor.sendToPlayer(player, DisplayEditorPayload.fromDisplay(payload.pos(), display));
             }
@@ -327,8 +346,8 @@ public final class UasPayloads {
     private static void handleDisplayOpen(DisplayOpenPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
-            if (player.distanceToSqr(payload.pos().getX() + 0.5D, payload.pos().getY() + 0.5D, payload.pos().getZ() + 0.5D) > 64.0D) return;
-            if (player.level().getBlockEntity(payload.pos()) instanceof net.austizz.ultimate_auction_system.display.AuctionDisplayBlockEntity display) {
+            AuctionDisplayBlockEntity display = DisplayTargets.targeted(player, payload.pos());
+            if (display != null) {
                 if (payload.remove()) display.removeOrWarn(player);
                 else display.openAuction(player);
             }
@@ -338,27 +357,10 @@ public final class UasPayloads {
     private static void handleDisplayEditTransform(DisplayEditTransformPayload payload, IPayloadContext context) {
         context.enqueueWork(() -> {
             if (!(context.player() instanceof ServerPlayer player)) return;
-            if (player.distanceToSqr(payload.pos().getX() + 0.5D, payload.pos().getY() + 0.5D, payload.pos().getZ() + 0.5D) > 64.0D) return;
-            if (player.level().getBlockEntity(payload.pos()) instanceof net.austizz.ultimate_auction_system.display.AuctionDisplayBlockEntity display) {
+            if (!player.level().isLoaded(payload.pos())) return;
+            if (player.level().getBlockEntity(payload.pos()) instanceof AuctionDisplayBlockEntity display
+                    && display.bounds().distanceToSqr(player.getEyePosition()) <= 64.0D) {
                 display.applyTransform(player, payload.x(), payload.y(), payload.z(), payload.pitch(), payload.yaw(), payload.roll(), payload.scale(), payload.spinning());
-            }
-        });
-    }
-
-    private static void handleDisplayEditSpectator(DisplayEditSpectatorPayload payload, IPayloadContext context) {
-        context.enqueueWork(() -> {
-            if (!(context.player() instanceof ServerPlayer player)) return;
-            UUID id = player.getUUID();
-            if (payload.entering()) {
-                DISPLAY_EDITOR_PREVIOUS_MODES.putIfAbsent(id, player.gameMode.getGameModeForPlayer());
-                if (player.gameMode.getGameModeForPlayer() != GameType.SPECTATOR) {
-                    player.gameMode.changeGameModeForPlayer(GameType.SPECTATOR);
-                }
-            } else {
-                GameType previous = DISPLAY_EDITOR_PREVIOUS_MODES.remove(id);
-                if (previous != null && player.gameMode.getGameModeForPlayer() == GameType.SPECTATOR) {
-                    player.gameMode.changeGameModeForPlayer(previous);
-                }
             }
         });
     }
@@ -377,8 +379,35 @@ public final class UasPayloads {
             return;
         }
         AuctionDeliverySavedData deliveryData = AuctionDeliverySavedData.get(player.getServer());
-        AuctionHouseSnapshot snapshot = house.buildSnapshot(player, deliveryData, query, message, success, adminMode);
-        PacketDistributor.sendToPlayer(player, AuctionSnapshotPayload.fromSnapshot(snapshot, openAuctionId));
+        AuctionHouseSnapshot snapshot = house.buildSnapshot(player, deliveryData, query, message, success, adminMode, openAuctionId);
+        send(player, house, query, AuctionSnapshotPayload.fromSnapshot(snapshot, openAuctionId), false);
+    }
+
+    private record Session(AuctionSnapshotPayload data, AuctionUiQuery query, long revision, int tick) {}
+    private static final java.util.Map<ServerPlayer, Session> sessions = new java.util.WeakHashMap<>();
+
+    private static void send(ServerPlayer player, AuctionHouse house, AuctionUiQuery query, AuctionSnapshotPayload data, boolean live) {
+        int now = player.server.getTickCount();
+        var last = sessions.get(player);
+        if (last == null || data.adminMode() || last.data.adminMode() || data.openAuctionId() != null) {
+            PacketDistributor.sendToPlayer(player, data);
+        } else {
+            PacketDistributor.sendToPlayer(player, AuctionDelta.between(last.data, data, live));
+        }
+        sessions.put(player, new Session(data, query, house.marketRevision(), now));
+    }
+
+    private static void poll(ServerPlayer player) {
+        Session last = sessions.get(player);
+        AuctionHouse house = UltimateAuctionSystem.auctionHouse;
+        if (last == null || house == null || last.data.adminMode()) return;
+        int age = player.server.getTickCount() - last.tick;
+        if (age < 15) return;
+        if (last.revision == house.marketRevision() && age < 200
+                && last.data.browseListings().stream().noneMatch(entry -> !entry.endsAt().isBlank()
+                && LocalDateTime.now().isAfter(LocalDateTime.parse(entry.endsAt())))) return;
+        var snapshot = house.buildSnapshot(player, AuctionDeliverySavedData.get(player.server), last.query, "", true);
+        send(player, house, last.query, AuctionSnapshotPayload.fromSnapshot(snapshot), true);
     }
 
     private static LocalDateTime parseAdminExpiry(String raw) {

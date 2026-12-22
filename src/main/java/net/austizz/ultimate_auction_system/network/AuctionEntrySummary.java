@@ -150,10 +150,10 @@ public record AuctionEntrySummary(
                 summary.category().name(),
                 summary.rarity(),
                 summary.state().name(),
-                UasMoneyFormatter.display(summary.startingBid()),
+                UasMoneyFormatter.exact(summary.startingBid()),
                 currentBidDisplay(summary),
-                UasMoneyFormatter.display(summary.buyoutPrice()),
-                summary.reservePriceVisible() ? UasMoneyFormatter.display(summary.reservePrice()) : "",
+                UasMoneyFormatter.exact(summary.buyoutPrice()),
+                summary.reservePriceVisible() ? UasMoneyFormatter.exact(summary.reservePrice()) : "",
                 summary.format().serializedName(),
                 summary.format() == AuctionFormat.SEALED_BID,
                 summary.sealedBidRevealed(),
@@ -172,7 +172,8 @@ public record AuctionEntrySummary(
                 summary.canBuyout(),
                 summary.canCancel(),
                 summary.canClaim(),
-                summary.bidHistory().stream()
+                summary.bidHistory().stream().filter(net.austizz.ultimate_auction_system.AuctionBidRecord::isAccepted)
+                        .skip(Math.max(0, summary.bidCount() - 128))
                         .map(record -> AuctionBidSummary.fromRecord(record, summary.bidderNames().get(record.getBidderId())))
                         .toList(),
                 summary.contents(),
@@ -189,13 +190,13 @@ public record AuctionEntrySummary(
         if (summary.format() == AuctionFormat.SEALED_BID && !summary.sealedBidRevealed()) {
             return "Sealed";
         }
-        return UasMoneyFormatter.display(summary.currentBid());
+        return UasMoneyFormatter.exact(summary.currentBid());
     }
 
     private static String viewerBidDisplay(AuctionListingSummary summary) {
         if (summary.viewerBid().compareTo(java.math.BigDecimal.ZERO) <= 0) {
             return "";
         }
-        return UasMoneyFormatter.display(summary.viewerBid());
+        return UasMoneyFormatter.exact(summary.viewerBid());
     }
 }

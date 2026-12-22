@@ -27,6 +27,10 @@ public class AuctionTextArea extends AbstractWidget {
     private Consumer<String> responder = ignored -> {
     };
     private int cursor;
+    private int anchor;
+    private String wrappedValue;
+    private int wrappedWidth;
+    private List<WrappedLine> cachedLines;
     private int scrollLine;
     private int maxLength = 500;
 
@@ -51,7 +55,7 @@ public class AuctionTextArea extends AbstractWidget {
 
     public void setValue(String value) {
         this.value = clamp(value == null ? "" : value);
-        this.cursor = Math.min(cursor, this.value.length());
+        this.cursor = this.anchor = Math.min(cursor, this.value.length());
         ensureCursorVisible();
     }
 
@@ -82,10 +86,23 @@ public class AuctionTextArea extends AbstractWidget {
             return;
         }
 
+        if (lines.size() > visibleLines) {
+            int thumb = Math.max(4, (height - 4) * visibleLines / lines.size());
+            int top = y1 + 2 + scrollLine * (height - 4 - thumb) / (lines.size() - visibleLines);
+            graphics.fill(x2 - 4, top, x2 - 2, top + thumb, AuctionTheme.MUTED);
+        }
         int endLine = Math.min(lines.size(), scrollLine + visibleLines);
         for (int i = scrollLine; i < endLine; i++) {
             WrappedLine line = lines.get(i);
-            graphics.drawString(font, Component.literal(line.text()), textX, textY + (i - scrollLine) * LINE_HEIGHT, 0xFFFFFFFF, false);
+            int rowY = textY + (i - scrollLine) * LINE_HEIGHT;
+            int start = Math.max(line.start(), Math.min(anchor, cursor));
+            int end = Math.min(line.end(), Math.max(anchor, cursor));
+            if (isFocused() && start < end) {
+                int a = font.width(value.substring(line.start(), start));
+                int b = font.width(value.substring(line.start(), end));
+                graphics.fill(textX + a, rowY - 1, textX + b, rowY + LINE_HEIGHT - 2, 0xFF735422);
+            }
+            graphics.drawString(font, line.text(), textX, rowY, AuctionTheme.TEXT, false);
         }
 
         if (isFocused() && (Util.getMillis() / 300L) % 2L == 0L) {
@@ -106,6 +123,15 @@ public class AuctionTextArea extends AbstractWidget {
         }
         setFocused(true);
         cursor = cursorAt(mouseX, mouseY);
+        if (!Screen.hasShiftDown()) anchor = cursor;
+        ensureCursorVisible();
+        return true;
+    }
+
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (button != 0 || !isFocused() || !active) return false;
+        cursor = cursorAt(x, y);
         ensureCursorVisible();
         return true;
     }
@@ -119,8 +145,9 @@ public class AuctionTextArea extends AbstractWidget {
         if (maxScroll <= 0) {
             return false;
         }
+        int previous = scrollLine;
         scrollLine = clampInt(scrollLine - (int) Math.signum(scrollY), 0, maxScroll);
-        return true;
+        return scrollLine != previous;
     }
 
     @Override
@@ -130,16 +157,16 @@ public class AuctionTextArea extends AbstractWidget {
         }
         if (Screen.hasControlDown()) {
             if (keyCode == GLFW.GLFW_KEY_A) {
+                anchor = 0;
                 cursor = value.length();
+                ensureCursorVisible();
                 return true;
             }
-            if (keyCode == GLFW.GLFW_KEY_C) {
-                Minecraft.getInstance().keyboardHandler.setClipboard(value);
-                return true;
-            }
-            if (keyCode == GLFW.GLFW_KEY_X) {
-                Minecraft.getInstance().keyboardHandler.setClipboard(value);
-                updateValue("");
+            if (keyCode == GLFW.GLFW_KEY_C || keyCode == GLFW.GLFW_KEY_X) {
+                if (anchor != cursor) {
+                    Minecraft.getInstance().keyboardHandler.setClipboard(value.substring(Math.min(anchor, cursor), Math.max(anchor, cursor)));
+                    if (keyCode == GLFW.GLFW_KEY_X) insert("");
+                }
                 return true;
             }
             if (keyCode == GLFW.GLFW_KEY_V) {
@@ -147,48 +174,37 @@ public class AuctionTextArea extends AbstractWidget {
                 return true;
             }
         }
-        return switch (keyCode) {
-            case GLFW.GLFW_KEY_BACKSPACE -> {
-                if (cursor > 0) {
-                    updateValue(value.substring(0, cursor - 1) + value.substring(cursor));
-                    cursor--;
-                    ensureCursorVisible();
+        switch (keyCode) {
+            case GLFW.GLFW_KEY_BACKSPACE, GLFW.GLFW_KEY_DELETE -> {
+                if (anchor == cursor) {
+                    if (keyCode == GLFW.GLFW_KEY_BACKSPACE && cursor > 0) anchor = value.offsetByCodePoints(cursor, -1);
+                    if (keyCode == GLFW.GLFW_KEY_DELETE && cursor < value.length()) anchor = value.offsetByCodePoints(cursor, 1);
                 }
-                yield true;
+                if (anchor != cursor) insert("");
+                return true;
             }
-            case GLFW.GLFW_KEY_DELETE -> {
-                if (cursor < value.length()) {
-                    updateValue(value.substring(0, cursor) + value.substring(cursor + 1));
-                    ensureCursorVisible();
-                }
-                yield true;
+            case GLFW.GLFW_KEY_LEFT, GLFW.GLFW_KEY_RIGHT -> {
+                boolean left = keyCode == GLFW.GLFW_KEY_LEFT;
+                if (cursor != anchor && !Screen.hasShiftDown()) cursor = left ? Math.min(cursor, anchor) : Math.max(cursor, anchor);
+                else if (left ? cursor > 0 : cursor < value.length()) cursor = value.offsetByCodePoints(cursor, left ? -1 : 1);
             }
-            case GLFW.GLFW_KEY_LEFT -> {
-                cursor = Math.max(0, cursor - 1);
-                ensureCursorVisible();
-                yield true;
+            case GLFW.GLFW_KEY_UP, GLFW.GLFW_KEY_DOWN -> {
+                List<WrappedLine> lines = wrappedLines();
+                CursorPosition pos = cursorPosition(lines);
+                int next = clampInt(pos.line() + (keyCode == GLFW.GLFW_KEY_UP ? -1 : 1), 0, lines.size() - 1);
+                cursor = atPixel(lines.get(next), pos.x());
             }
-            case GLFW.GLFW_KEY_RIGHT -> {
-                cursor = Math.min(value.length(), cursor + 1);
-                ensureCursorVisible();
-                yield true;
-            }
-            case GLFW.GLFW_KEY_HOME -> {
-                cursor = 0;
-                ensureCursorVisible();
-                yield true;
-            }
-            case GLFW.GLFW_KEY_END -> {
-                cursor = value.length();
-                ensureCursorVisible();
-                yield true;
-            }
+            case GLFW.GLFW_KEY_HOME -> cursor = 0;
+            case GLFW.GLFW_KEY_END -> cursor = value.length();
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
                 insert("\n");
-                yield true;
+                return true;
             }
-            default -> false;
-        };
+            default -> { return false; }
+        }
+        if (!Screen.hasShiftDown()) anchor = cursor;
+        ensureCursorVisible();
+        return true;
     }
 
     @Override
@@ -201,29 +217,25 @@ public class AuctionTextArea extends AbstractWidget {
     }
 
     private void insert(String text) {
-        if (text == null || text.isEmpty()) {
-            return;
-        }
+        if (text == null) return;
+        int from = Math.min(anchor, cursor);
+        int to = Math.max(anchor, cursor);
         String normalized = text.replace("\r\n", "\n").replace('\r', '\n');
-        int room = Math.max(0, maxLength - value.length());
-        if (room <= 0) {
-            return;
-        }
-        String inserted = normalized.length() > room ? normalized.substring(0, room) : normalized;
-        updateValue(value.substring(0, cursor) + inserted + value.substring(cursor));
-        cursor += inserted.length();
+        int length = Math.min(maxLength - value.length() + to - from, normalized.length());
+        if (length > 0 && Character.isHighSurrogate(normalized.charAt(length - 1))) length--;
+        if (length == 0 && from == to) return;
+        value = value.substring(0, from) + normalized.substring(0, length) + value.substring(to);
+        cursor = anchor = from + length;
+        responder.accept(value);
         ensureCursorVisible();
-    }
-
-    private void updateValue(String value) {
-        this.value = clamp(value);
-        cursor = Math.min(cursor, this.value.length());
-        responder.accept(this.value);
     }
 
     private String clamp(String text) {
         String normalized = text == null ? "" : text.replace("\r\n", "\n").replace('\r', '\n');
-        return normalized.length() > maxLength ? normalized.substring(0, maxLength) : normalized;
+        if (normalized.length() <= maxLength) return normalized;
+        int end = maxLength;
+        if (end > 0 && Character.isHighSurrogate(normalized.charAt(end - 1))) end--;
+        return normalized.substring(0, end);
     }
 
     private int cursorAt(double mouseX, double mouseY) {
@@ -231,13 +243,11 @@ public class AuctionTextArea extends AbstractWidget {
         int lineIndex = clampInt(scrollLine + (int) ((mouseY - getY() - PADDING) / LINE_HEIGHT), 0, Math.max(0, lines.size() - 1));
         WrappedLine line = lines.get(lineIndex);
         int relativeX = Math.max(0, (int) mouseX - getX() - PADDING);
-        String text = line.text();
-        for (int i = 0; i <= text.length(); i++) {
-            if (font.width(text.substring(0, i)) >= relativeX) {
-                return Math.min(value.length(), line.start() + i);
-            }
-        }
-        return Math.min(value.length(), line.end());
+        return atPixel(line, relativeX);
+    }
+
+    private int atPixel(WrappedLine line, int x) {
+        return line.start() + font.plainSubstrByWidth(line.text(), x).length();
     }
 
     private void ensureCursorVisible() {
@@ -255,7 +265,8 @@ public class AuctionTextArea extends AbstractWidget {
     private CursorPosition cursorPosition(List<WrappedLine> lines) {
         for (int i = 0; i < lines.size(); i++) {
             WrappedLine line = lines.get(i);
-            if (cursor >= line.start() && cursor <= line.end()) {
+            if (cursor >= line.start() && cursor <= line.end()
+                    && (i + 1 == lines.size() || cursor < lines.get(i + 1).start())) {
                 int relative = Math.max(0, Math.min(cursor - line.start(), line.text().length()));
                 return new CursorPosition(i, font.width(line.text().substring(0, relative)));
             }
@@ -265,6 +276,15 @@ public class AuctionTextArea extends AbstractWidget {
     }
 
     private List<WrappedLine> wrappedLines() {
+        if (cachedLines == null || wrappedWidth != width || !value.equals(wrappedValue)) {
+            wrappedWidth = width;
+            wrappedValue = value;
+            cachedLines = wrapText();
+        }
+        return cachedLines;
+    }
+
+    private List<WrappedLine> wrapText() {
         List<WrappedLine> lines = new ArrayList<>();
         int innerW = innerWidth();
         if (value.isEmpty()) {
@@ -300,21 +320,16 @@ public class AuctionTextArea extends AbstractWidget {
             String fitting = font.plainSubstrByWidth(remaining, Math.max(1, maxWidth));
             int length = fitting.length();
             if (length <= 0) {
-                length = 1;
+                length = Character.charCount(remaining.codePointAt(0));
             } else if (lineStart + length < end) {
                 int lastSpace = fitting.lastIndexOf(' ');
                 if (lastSpace > 0) {
-                    length = lastSpace;
+                    length = lastSpace + 1;
                 }
             }
             int lineEnd = Math.min(end, lineStart + length);
-            String text = value.substring(lineStart, lineEnd).stripLeading();
-            int leadingTrim = value.substring(lineStart, lineEnd).length() - text.length();
-            lines.add(new WrappedLine(text, lineStart + leadingTrim, lineEnd));
+            lines.add(new WrappedLine(value.substring(lineStart, lineEnd), lineStart, lineEnd));
             lineStart = lineEnd;
-            while (lineStart < end && value.charAt(lineStart) == ' ') {
-                lineStart++;
-            }
         }
     }
 

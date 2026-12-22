@@ -1,0 +1,29 @@
+Ultimate Auction System 1.2.0 — Auction House & Market Tools
+
+Before updating
+
+Back up your world. The network protocol has changed, so install UAS 1.2.0 on the server and every client. Use Java 21 and Ultimate Banking System 2.1.1 or newer for Minecraft 1.21.1 on NeoForge.
+These notes cover changes since the 1.0.0 release on CurseForge.
+
+Trading and price history
+- Added price charts, averages, medians and suggested listing prices based on up to 30 completed sales of matching stacks.
+- Added seller profiles, private transaction receipts and reusable listing templates.
+- Added automatic bidding with a spending limit and one-time buy orders for the cheapest eligible matching stack. Both pause while the player is offline.
+- Added optional anti-sniping with configurable timing and an extension cap. Disabled by default.
+- Added alerts for saved searches and a Claim all button that collects wins and unsold lots in batches.
+
+
+Auction House and displays
+- Reworked browsing, bid history, item selection, auction creation, account selection and confirmation dialogs. Improved keyboard navigation, tooltips and feedback sounds.
+- Added live listing updates and synchronized the displayed fees, duration limits and bidding rules with the server.
+- Added interactive auction displays with configurable holograms, item rotation, sizing and an in-game editor. Updated the Auction Teller and terminal models.
+- Fixed overlapping display labels and improved click detection on large displays. Recognized legacy UAS labels and marker blocks are cleaned up as chunks load.
+- Fixed the Auction House pausing the single-player server while open.
+
+
+Performance and server tools
+- Reduced display rendering work, repeated auction scans and unnecessary network updates. The Auction House now sends changed listings during live updates.
+- In a 10,000-listing test, changing one listing sent 476 bytes compared with 20,339 bytes for a full page.
+- Added protection against repeat purchases when a saved order is older than its completed auction.
+- Added UBS web dashboard tools for moderation, recovery and audit history. Added optional NeoEssentials leaderboards and restored compatibility with the Ages of War auction bridge.
+- Updated English, Dutch, German and French translations.

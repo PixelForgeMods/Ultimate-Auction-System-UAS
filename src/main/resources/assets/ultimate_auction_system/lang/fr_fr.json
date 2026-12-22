@@ -88,6 +88,86 @@
   "Auction Ended": "Enchere terminee",
   "Auction Ending Soon": "Enchere bientot terminee",
   "Auction Force-Cancelled": "Enchere forcee annulee",
+  "Revert": "Rétablir",
+  "Scroll to zoom • Shift for fine adjustments": "Molette pour zoomer • Maj pour affiner",
+  "Clear search": "Effacer la recherche",
+  "Inspect": "Examiner",
+  "Force Cancel": "Annuler",
+  "Retry Pay": "Réessayer",
+  "Create": "Créer",
+  "Watch": "Suivre",
+  "Remove": "Retirer",
+  "Add": "Ajouter",
+  "Back": "Retour",
+  "Continue": "Continuer",
+  "Cancel this auction?": "Annuler cette enchère ?",
+  "A cancellation fee may apply to the seller account.": "Des frais d’annulation peuvent être prélevés sur le compte vendeur.",
+  "Buy now for {0}": "Acheter pour %1$s",
+  "Select up to {0} stacks to sell together.": "Sélectionnez jusqu’à %1$s piles à vendre ensemble.",
+  "Listing details": "Détails de l’annonce",
+  "block.ultimate_auction_system.auction_display": "Vitrine d’enchères",
+  "After purchase": "Après achat",
+  "After bid": "Après offre",
+  "Opening": "Départ",
+  "Reserve limit": "Réserve",
+  "Optional": "Facultatif",
+  "Cancellation fee {0}": "Frais d’annulation %1$s",
+  "Duration {0} min to {1} h": "Durée de %1$s min à %2$s h",
+  "Check auction duration": "Vérifiez la durée de l’enchère",
+  "Please try again.": "Veuillez réessayer.",
+  "Instruction unavailable.": "Instruction indisponible.",
+  "Limit reached. Remove an entry first.": "Limite atteinte. Supprimez une entrée.",
+  "Check your listing prices.": "Vérifiez les prix.",
+  "Check the account and limit.": "Vérifiez le compte et le plafond.",
+  "Remove your previous auto-bid first.": "Supprimez votre enchère auto précédente.",
+  "New match for {0} • {1}": "Nouveau résultat pour %1$s • %2$s",
+  "Auto-bid limit reached • {0}": "Plafond atteint • %1$s",
+  "Instruction stopped • {0}": "Ordre arrêté • %1$s",
+  "Market tools": "Outils du marché",
+  "Sale prices": "Prix de vente",
+  "Auto-bids": "Enchères auto",
+  "Buy orders": "Ordres d'achat",
+  "Receipt": "Reçu",
+  "Templates": "Modèles",
+  "Search alerts": "Alertes",
+  "Claim all": "Tout récupérer",
+  "Loading…": "Chargement…",
+  "Updated.": "Mis à jour.",
+  "{0} • PgUp / PgDn": "%1$s • Page ↑ / Page ↓",
+  "Use prices": "Appliquer les prix",
+  "Save template": "Enregistrer",
+  "Enabled": "Activé",
+  "Disabled": "Désactivé",
+  "Enable auto-bid": "Activer l'enchère",
+  "Place order": "Passer l'ordre",
+  "Spending limit": "Plafond",
+  "Change account": "Changer de compte",
+  "Review": "Vérifier",
+  "No settled sales for this exact stack yet.": "Aucune vente réglée pour cette pile exacte.",
+  "{0} sales • Average {1} • Median {2}": "%1$s ventes • Moyenne %2$s • Médiane %3$s",
+  "Suggested start {0} • Buyout {1}": "Départ conseillé %1$s • Achat immédiat %2$s",
+  "Sale {0} of {1} • {2}": "Vente %1$s sur %2$s • %3$s",
+  "Sales volume": "Chiffre d'affaires",
+  "Final price": "Prix final",
+  "Listing fee": "Frais de mise en vente",
+  "Cancellation fee": "Frais d'annulation",
+  "Sales tax": "Taxe de vente",
+  "Seller payout": "Versement au vendeur",
+  "No completed payments yet.": "Aucun règlement effectué.",
+  "While online, bid the next minimum up to your limit. This can trigger a buyout.": "En ligne, enchérir au minimum requis jusqu'au plafond. Peut déclencher un achat immédiat.",
+  "While online, buy one identical stack at the cheapest available buyout within your limit.": "En ligne, acheter une pile identique au prix d'achat immédiat le plus bas sous votre plafond.",
+  "Last {0}s • +{1}s up to {2} times": "Dernières %1$ss • +%2$ss jusqu'à %3$s fois",
+  "Spending limit {0}": "Plafond %1$s",
+  "Save a search in Filters to enable alerts here.": "Enregistrez une recherche dans Filtres pour activer les alertes ici.",
+  "Save these prices, terms and description for your next listing.": "Enregistrez prix, conditions et description pour votre prochaine annonce.",
+  "Open a listing and choose Market tools to get started.": "Ouvrez une annonce et sélectionnez Outils du marché.",
+  "Start {0} • {1} min": "Départ %1$s • %2$s min",
+  "Remove your previous order first.": "Supprimez votre ordre précédent.",
+  "Lots claimed • {0}": "Lots récupérés • %1$s",
+  "Start {0} • {1} h": "Départ %1$s • %2$s h",
+  "Collect all wins and unsold lots in batches while online. Check Deliveries if your inventory fills up.": "Récupérez vos gains et vos invendus par groupes en ligne. Si votre inventaire est plein, consultez les livraisons.",
+  "Collected {0} • {1} queued": "Récupérés %1$s • %2$s en attente",
+  "AUCTION HOUSE": "SALLE DES VENTES",
   "Auction House": "Salle des ventes",
   "Auction Payout": "Paiement enchere",
   "Auction Refund Failed": "Remboursement enchere echoue",
@@ -882,4 +962,22 @@
   ,"Done": "Terminé"
   ,"DISPLAY EDIT MODE": "MODE D’ÉDITION DU DISPLAY"
   ,"Right-click a display • Shift twice to exit": "Clic droit sur un display • Deux fois Maj pour quitter"
+  ,"No Auction currently Displayed.": "Aucune enchère affichée actuellement."
+  ,"No bidder": "Aucun enchérisseur"
+  ,"Highest bid: {0}: {1}": "Meilleure offre : %1$s : %2$s"
+  ,"Ends in: {0}": "Se termine dans : %1$s"
+  ,"Listings {0}-{1} of {2}": "Lots %1$s-%2$s sur %3$s"
+  ,"List view": "Vue en liste"
+  ,"Grid view": "Vue en grille"
+  ,"Details": "Détails"
+  ,"Auction details": "Détails de la vente"
+  ,"Previous page": "Page précédente"
+  ,"{0}s": "%1$s s"
+  ,"Confirm buyout": "Confirmer l’achat immédiat"
+  ,"Buyout for {0}": "Achat immédiat à %1$s"
+  ,"Review Bid": "Vérifier l’offre"
+  ,"Raise": "Relancer"
+  ,"Leading": "En tête"
+  ,"Click a listing for details": "Cliquez sur un lot pour voir les détails"
+  ,"Reset filters": "Effacer"
 }

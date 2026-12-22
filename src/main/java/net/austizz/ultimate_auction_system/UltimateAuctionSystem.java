@@ -1,6 +1,7 @@
 package net.austizz.ultimate_auction_system;
 
 import com.mojang.logging.LogUtils;
+import net.austizz.ultimate_auction_system.display.DisplayTargets;
 import net.austizz.ultimate_auction_system.registry.UasBlocks;
 import net.austizz.ultimate_auction_system.registry.UasEntities;
 import net.austizz.ultimate_auction_system.registry.UasBlockEntities;
@@ -29,6 +30,7 @@ public class UltimateAuctionSystem {
 
     public UltimateAuctionSystem(IEventBus modEventBus, ModContainer modContainer) {
         modEventBus.addListener(this::commonSetup);
+        DisplayTargets.register(modEventBus);
         UasBlocks.register(modEventBus);
         UasEntities.register(modEventBus);
         UasBlockEntities.register(modEventBus);
@@ -84,10 +86,11 @@ public class UltimateAuctionSystem {
             return;
         }
 
-        house.pruneExpiredPendingListings();
         ticksSinceSettlementScan++;
         if (ticksSinceSettlementScan >= 20 && event.hasTime()) {
             ticksSinceSettlementScan = 0L;
+            house.pruneExpiredPendingListings();
+            MarketBook.get(event.getServer()).tick(event.getServer(), house);
             house.notifyEndingSoonWatchlists();
             if (Config.autoSettleExpiredAuctions) {
                 house.settleExpiredAuctions();

@@ -106,6 +106,10 @@ public record AuctionActionPayload(
         return normalized.length() > MAX_DESCRIPTION_LENGTH ? normalized.substring(0, MAX_DESCRIPTION_LENGTH) : normalized;
     }
 
+    public static AuctionActionPayload signal(String action) {
+        return new AuctionActionPayload(action, null, null, -1, List.of(), "", "", "", "", "", "", 0, "", "", "", "", "", "", "", 0L, "", null, false);
+    }
+
     public static AuctionActionPayload refresh(String search, String category, String sort, String min, String max, long hoursLeft) {
         return refresh(search, category, sort, min, max, hoursLeft, false);
     }

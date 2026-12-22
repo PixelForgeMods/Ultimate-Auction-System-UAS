@@ -2,12 +2,11 @@ package net.austizz.ultimate_auction_system.client;
 
 import net.austizz.ultimate_auction_system.i18n.UasTranslations;
 import net.austizz.ultimate_auction_system.network.DisplayEditTransformPayload;
-import net.austizz.ultimate_auction_system.network.DisplayEditSpectatorPayload;
+import net.austizz.ultimate_auction_system.display.AuctionDisplayBlockEntity;
 import net.austizz.ultimate_auction_system.network.DisplayEditorPayload;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.core.BlockPos;
@@ -17,25 +16,31 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Locale;
 
+import static net.austizz.ultimate_auction_system.client.AuctionTheme.*;
+
 public final class AuctionDisplayEditorScreen extends Screen {
     private final DisplayEditorPayload initial;
-    private final ItemStack previewItem;
+    private int left, right, top, bottom;
+    private int handleRadius;
+    private AuctionButton spinButton;
     private float x, y, z, pitch, yaw, roll, scale;
     private boolean spinning;
     private AuctionEditBox[] fields;
     private boolean orbiting;
     private boolean gizmoDragging;
     private int gizmoAxis;
-    private float orbitYaw = 180.0F;
-    private float orbitPitch = 12.0F;
+    private final EditorAxes axes = new EditorAxes();
+    private double distance = 3.8;
+    private int sidebar;
+    private float orbitYaw = 158.0F;
+    private float orbitPitch = 21.0F;
     private Entity previousCameraEntity;
     private Entity editorCameraEntity;
     private boolean editorCameraActive;
     private ToolMode mode = ToolMode.MOVE;
     private Axis axis = Axis.X;
-    private boolean draggingAxis;
-    private double lastDragX;
-    private double lastDragY;
+    private boolean syncingFields;
+    private boolean transformPending;
     private AuctionButton moveButton;
     private AuctionButton rotateButton;
     private AuctionButton scaleButton;
@@ -43,60 +48,79 @@ public final class AuctionDisplayEditorScreen extends Screen {
     private AuctionButton axisYButton;
     private AuctionButton axisZButton;
 
-    public AuctionDisplayEditorScreen(DisplayEditorPayload payload, ItemStack previewItem) {
+    public AuctionDisplayEditorScreen(DisplayEditorPayload payload) {
         super(UasTranslations.tr("Display model editor"));
         this.initial = payload;
-        this.previewItem = previewItem.copy();
         x = payload.x(); y = payload.y(); z = payload.z(); pitch = payload.pitch(); yaw = payload.yaw();
         roll = payload.roll(); scale = payload.scale(); spinning = payload.spinning();
     }
 
     @Override protected void init() {
         clearWidgets();
-        int panelLeft = (width - Math.min(780, Math.max(610, width - 24))) / 2;
-        int panelTop = (height - Math.min(430, Math.max(350, height - 24))) / 2;
-        int left = panelLeft + 14;
-        int top = panelTop + 42;
-        int fieldX = panelLeft + Math.min(560, Math.max(0, Math.min(780, Math.max(610, width - 24)) - 102));
+        left = Math.max(6, (width - 780) / 2);
+        right = width - left;
+        top = Math.max(6, (height - 430) / 2);
+        bottom = height - top;
+        int panelWidth = right - left;
+        int rowHeight = Math.min(24, (bottom - top - 102) / 7);
+        int fieldWidth = Math.min(78, panelWidth / 6);
+        sidebar = right - fieldWidth - (width < 400 ? 48 : 68);
+        handleRadius = Math.min(82, Math.min((height - 140) / 2, sidebar - width / 2 - 12));
+        axes.project(orbitYaw, orbitPitch, handleRadius);
         fields = new AuctionEditBox[7];
         Component[] labels = {Component.literal("X"), Component.literal("Y"), Component.literal("Z"),
                 UasTranslations.tr("Pitch"), UasTranslations.tr("Yaw"), UasTranslations.tr("Roll"), UasTranslations.tr("Scale")};
         float[] values = {x, y, z, pitch, yaw, roll, scale};
         for (int i = 0; i < fields.length; i++) {
-            int row = i < 3 ? i : i < 6 ? i + 1 : i + 2;
-            AuctionEditBox box = new AuctionEditBox(font, fieldX, panelTop + 84 + row * 22, 88, 18, labels[i]);
+            AuctionEditBox box = new AuctionEditBox(font, right - fieldWidth - 6, top + 68 + i * rowHeight,
+                    fieldWidth, rowHeight - 2, labels[i]);
             box.setValue(format(values[i]));
             box.setResponder(ignored -> updateFromFields());
             fields[i] = box;
             addRenderableWidget(box);
         }
-        moveButton = addRenderableWidget(new AuctionButton(left, top, 86, 22, UasTranslations.tr("Move (W)"), AuctionButton.Style.GRAY, b -> setMode(ToolMode.MOVE)));
-        rotateButton = addRenderableWidget(new AuctionButton(left + 92, top, 86, 22, UasTranslations.tr("Rotate (E)"), AuctionButton.Style.GRAY, b -> setMode(ToolMode.ROTATE)));
-        scaleButton = addRenderableWidget(new AuctionButton(left + 184, top, 86, 22, UasTranslations.tr("Scale (R)"), AuctionButton.Style.GRAY, b -> setMode(ToolMode.SCALE)));
-        axisXButton = addRenderableWidget(new AuctionButton(left + 300, top, 42, 22, Component.literal("X"), AuctionButton.Style.RED, b -> setAxis(Axis.X)));
-        axisYButton = addRenderableWidget(new AuctionButton(left + 348, top, 42, 22, Component.literal("Y"), AuctionButton.Style.GREEN, b -> setAxis(Axis.Y)));
-        axisZButton = addRenderableWidget(new AuctionButton(left + 396, top, 42, 22, Component.literal("Z"), AuctionButton.Style.GRAY, b -> setAxis(Axis.Z)));
-        int actionX = panelLeft + Math.min(780, Math.max(610, width - 24)) - 172;
-        addRenderableWidget(new AuctionButton(actionX, panelTop + 300, 80, 22, UasTranslations.tr("Apply"), AuctionButton.Style.GREEN, b -> updateFromFields()));
-        addRenderableWidget(new AuctionButton(actionX + 88, panelTop + 300, 84, 22, UasTranslations.tr("Reset model"), AuctionButton.Style.GRAY, b -> reset()));
-        addRenderableWidget(new AuctionButton(actionX, panelTop + 326, 172, 22, spinningLabel(), AuctionButton.Style.GRAY, button -> { spinning = !spinning; button.setMessage(spinningLabel()); send(); }));
-        addRenderableWidget(new AuctionButton(width / 2 - 70, height - 32, 140, 22, UasTranslations.tr("Done"), AuctionButton.Style.GREEN, button -> onClose()));
+        int toolsY = top + 26;
+        int axisWidth = Math.min(42, panelWidth / 12);
+        int modeWidth = (panelWidth - 3 * axisWidth - 20) / 3;
+        moveButton = addRenderableWidget(new AuctionButton(left, toolsY, modeWidth, 20, UasTranslations.tr("Move (W)"), AuctionButton.Style.GRAY, b -> setMode(ToolMode.MOVE)));
+        rotateButton = addRenderableWidget(new AuctionButton(left + modeWidth + 4, toolsY, modeWidth, 20, UasTranslations.tr("Rotate (E)"), AuctionButton.Style.GRAY, b -> setMode(ToolMode.ROTATE)));
+        scaleButton = addRenderableWidget(new AuctionButton(left + 2 * (modeWidth + 4), toolsY, modeWidth, 20, UasTranslations.tr("Scale (R)"), AuctionButton.Style.GRAY, b -> setMode(ToolMode.SCALE)));
+        int axisX = left + 3 * (modeWidth + 4);
+        axisXButton = addRenderableWidget(new AuctionButton(axisX, toolsY, axisWidth, 20, labels[0], AuctionButton.Style.RED, b -> setAxis(Axis.X)));
+        axisYButton = addRenderableWidget(new AuctionButton(axisX + axisWidth + 4, toolsY, axisWidth, 20, labels[1], AuctionButton.Style.GREEN, b -> setAxis(Axis.Y)));
+        axisZButton = addRenderableWidget(new AuctionButton(axisX + 2 * (axisWidth + 4), toolsY, axisWidth, 20, labels[2], AuctionButton.Style.GRAY, b -> setAxis(Axis.Z)));
+        int actionWidth = panelWidth / 4;
+        int actionY = bottom - 22;
+        addRenderableWidget(new AuctionButton(left, actionY, actionWidth - 4, 22, UasTranslations.tr("Revert"), AuctionButton.Style.GRAY, b -> revert()));
+        addRenderableWidget(new AuctionButton(left + actionWidth, actionY, actionWidth - 4, 22, UasTranslations.tr("Reset model"), AuctionButton.Style.GRAY, b -> reset()));
+        spinButton = addRenderableWidget(new AuctionButton(left + 2 * actionWidth, actionY, actionWidth - 4, 22, spinningLabel(), AuctionButton.Style.GRAY, button -> {
+            spinning = !spinning;
+            button.setMessage(spinningLabel());
+            queueTransform();
+        }));
+        addRenderableWidget(new AuctionButton(left + 3 * actionWidth, actionY, actionWidth, 22, UasTranslations.tr("Done"), AuctionButton.Style.GREEN, b -> onClose()));
         updateControlState();
         activateEditorCamera();
         updateEditorCamera();
-        PacketDistributor.sendToServer(new DisplayEditSpectatorPayload(true));
     }
 
     private Component spinningLabel() { return UasTranslations.tr(spinning ? "Spinning: ON" : "Spinning: OFF"); }
 
     private void updateFromFields() {
-        if (fields == null) return;
+        if (fields == null || syncingFields) return;
         float[] values = new float[7];
+        boolean valid = true;
         for (int i = 0; i < fields.length; i++) {
-            try { values[i] = Float.parseFloat(fields[i].getValue()); } catch (NumberFormatException ignored) { return; }
+            try { values[i] = Float.parseFloat(fields[i].getValue()); }
+            catch (NumberFormatException ignored) { values[i] = Float.NaN; }
+            boolean invalid = !Float.isFinite(values[i]) || i < 3 && Math.abs(values[i]) > 2
+                    || i == 6 && (values[i] < 0.1F || values[i] > 4);
+            fields[i].invalid(invalid);
+            valid &= !invalid;
         }
+        if (!valid) return;
         x = values[0]; y = values[1]; z = values[2]; pitch = values[3]; yaw = values[4]; roll = values[5]; scale = values[6];
-        send();
+        queueTransform();
     }
 
     private void setMode(ToolMode next) {
@@ -110,96 +134,118 @@ public final class AuctionDisplayEditorScreen extends Screen {
     }
 
     private void updateControlState() {
-        if (moveButton != null) moveButton.active = mode != ToolMode.MOVE;
-        if (rotateButton != null) rotateButton.active = mode != ToolMode.ROTATE;
-        if (scaleButton != null) scaleButton.active = mode != ToolMode.SCALE;
-        if (axisXButton != null) axisXButton.active = axis != Axis.X;
-        if (axisYButton != null) axisYButton.active = axis != Axis.Y;
-        if (axisZButton != null) axisZButton.active = axis != Axis.Z;
+        select(moveButton, mode == ToolMode.MOVE);
+        select(rotateButton, mode == ToolMode.ROTATE);
+        select(scaleButton, mode == ToolMode.SCALE);
+        select(axisXButton, axis == Axis.X);
+        select(axisYButton, axis == Axis.Y);
+        select(axisZButton, axis == Axis.Z);
+    }
+
+    private void select(AuctionButton button, boolean selected) {
+        button.setButtonStyle(selected ? AuctionButton.Style.TAB_ACTIVE : AuctionButton.Style.DARK);
+    }
+
+    private void revert() {
+        x = initial.x(); y = initial.y(); z = initial.z();
+        pitch = initial.pitch(); yaw = initial.yaw(); roll = initial.roll();
+        scale = initial.scale(); spinning = initial.spinning();
+        spinButton.setMessage(spinningLabel());
+        syncFields();
+        queueTransform();
     }
 
     private void reset() {
         x = y = z = pitch = yaw = roll = 0.0F; scale = 1.0F; spinning = false;
+        spinButton.setMessage(spinningLabel());
         syncFields();
         updateControlState();
-        send();
+        queueTransform();
     }
 
-    private void send() {
+    private void queueTransform() {
+        x = Mth.clamp(x, -2, 2);
+        y = Mth.clamp(y, -2, 2);
+        z = Mth.clamp(z, -2, 2);
+        scale = Mth.clamp(scale, 0.1F, 4);
+        transformPending = true;
+    }
+
+    private void flushTransform() {
+        if (!transformPending || minecraft == null || minecraft.getConnection() == null) return;
+        transformPending = false;
         PacketDistributor.sendToServer(new DisplayEditTransformPayload(initial.pos(), x, y, z, pitch, yaw, roll, scale, spinning));
     }
 
     private static String format(float value) { return String.format(Locale.ROOT, "%.2f", value); }
 
     @Override public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        int panelWidth = Math.min(780, Math.max(610, width - 24));
-        int panelHeight = Math.min(430, Math.max(350, height - 24));
-        int panelLeft = (width - panelWidth) / 2, panelTop = (height - panelHeight) / 2;
-        int panelRight = panelLeft + panelWidth, panelBottom = panelTop + panelHeight;
-        graphics.fill(panelLeft + 10, panelTop + 10, panelRight - 10, panelTop + 44, 0xA8565656);
-        graphics.drawString(font, UasTranslations.tr("DISPLAY MODEL EDITOR"), panelLeft + 18, panelTop + 18, 0xFFFFAA00, false);
-        graphics.drawString(font, UasTranslations.tr("North-facing preview"), panelRight - 150, panelTop + 18, 0xFFBDBDBD, false);
-        renderPreview(graphics, width / 2, height / 2 + 20);
-        int rightText = panelRight - 102;
-        graphics.drawString(font, UasTranslations.tr("Transform"), rightText, panelTop + 54, 0xFFFFAA00, false);
-        graphics.drawString(font, UasTranslations.tr("Position"), rightText, panelTop + 76, 0xFF8FFFB4, false);
-        graphics.drawString(font, UasTranslations.tr("Rotation"), rightText, panelTop + 164, 0xFFFFD966, false);
-        graphics.drawString(font, UasTranslations.tr("Scale"), rightText, panelTop + 230, 0xFF8FB8E5, false);
-        graphics.drawString(font, UasTranslations.tr("Middle-drag rotates camera around display"), width / 2 - 170, panelBottom - 24, 0xFFBDBDBD, false);
+        graphics.fill(left, top, right, top + 23, INK);
+        graphics.fill(left + 1, top + 1, right - 1, top + 22, HEADER);
+        Component title = UasTranslations.tr("DISPLAY MODEL EDITOR").withStyle(net.minecraft.ChatFormatting.BOLD);
+        graphics.drawString(font, title, left + 8, top + 8, HEADING, false);
+        Component hint = UasTranslations.tr("Middle-drag rotates camera around display");
+        if (font.width(hint) + font.width(title) + 32 < right - left) {
+            graphics.drawString(font, hint, right - font.width(hint) - 8, top + 8, TEXT, false);
+        }
+        int end = fields[6].getY() + fields[6].getHeight() + 6;
+        graphics.fill(sidebar, top + 49, right, end, INK);
+        graphics.fill(sidebar + 2, top + 51, right - 2, end - 2, PANEL);
+        graphics.drawString(font, UasTranslations.tr("Transform"), sidebar + 6, top + 55, HEADING, false);
+        int selected = mode == ToolMode.SCALE ? 6 : axis.ordinal() + (mode == ToolMode.MOVE ? 0 : 3);
+        for (int i = 0; i < fields.length; i++) {
+            var field = fields[i];
+            if (i == selected) graphics.fill(sidebar + 2, field.getY(), field.getX() - 1, field.getY() + field.getHeight(), CARD);
+            String label = font.plainSubstrByWidth(field.getMessage().getString(), field.getX() - sidebar - 8);
+            graphics.drawString(font, label, sidebar + 6, field.getY() + (field.getHeight() - 8) / 2,
+                    i == selected ? GOLD : TEXT, false);
+        }
+        Component controls = UasTranslations.tr("Scroll to zoom • Shift for fine adjustments");
+        if (font.width(controls) < sidebar - left - 12) {
+            graphics.fill(left, top + 51, left + font.width(controls) + 12, top + 67, 0xD01E1E1E);
+            graphics.drawString(font, controls, left + 6, top + 55, TEXT, false);
+        }
+        graphics.drawManaged(() -> renderAxes(graphics, width / 2, height / 2, mouseX, mouseY));
         super.render(graphics, mouseX, mouseY, partialTick);
     }
 
-    private void renderPreview(GuiGraphics graphics, int cx, int cy) {
-        drawCircle(graphics, cx, cy, 78, 0x448FB8E5);
-        drawLine(graphics, cx, cy, cx + 72, cy, 0xFFED7B7B);
-        drawLine(graphics, cx, cy, cx, cy - 72, 0xFF88E2A2);
-        drawLine(graphics, cx, cy, cx - 52, cy + 52, 0xFF7DB2FF);
-        graphics.fill(cx - 4, cy - 4, cx + 4, cy + 4, 0xFFFFFFFF);
-        drawHandle(graphics, cx + 72, cy, 0xFFED7B7B);
-        drawHandle(graphics, cx, cy - 72, 0xFF88E2A2);
-        drawHandle(graphics, cx - 52, cy + 52, 0xFF7DB2FF);
-        graphics.drawString(font, Component.literal("Y"), cx + 5, cy - 82, 0xFFFF5555, false);
-        graphics.drawString(font, Component.literal("X"), cx + 74, cy - 6, 0xFF55FF55, false);
-        graphics.drawString(font, Component.literal("Z"), cx + 58, cy + 28, 0xFF5599FF, false);
-    }
-
-    private static void drawHandle(GuiGraphics graphics, int x, int y, int color) {
-        graphics.fill(x - 5, y - 5, x + 5, y + 5, 0xFFF2F4F7);
-        graphics.fill(x - 3, y - 3, x + 3, y + 3, color);
-    }
-
-    private static void drawLine(GuiGraphics graphics, int x0, int y0, int x1, int y1, int color) {
-        int dx = Math.abs(x1 - x0), dy = Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, err = dx - dy;
-        while (true) {
-            graphics.fill(x0, y0, x0 + 2, y0 + 2, color);
-            if (x0 == x1 && y0 == y1) break;
-            int e2 = err * 2;
-            if (e2 > -dy) { err -= dy; x0 += sx; }
-            if (e2 < dx) { err += dx; y0 += sy; }
+    private void renderAxes(GuiGraphics g, int cx, int cy, int mouseX, int mouseY) {
+        int hover = axes.pick(mouseX - cx, mouseY - cy);
+        for (int i = 0; i < 3; i++) {
+            int dx = axes.x(i), dy = axes.y(i);
+            int steps = Math.max(Math.abs(dx), Math.abs(dy));
+            int color = i == 0 ? 0xFFFF6262 : i == 1 ? GREEN : 0xFF72AAFF;
+            for (int j = 5; j < steps; j++) {
+                int px = cx + j * dx / steps, py = cy + j * dy / steps;
+                g.fill(px, py, px + 2, py + 2, color);
+            }
+        }
+        for (int i = 0; i < 3; i++) {
+            int px = cx + axes.x(i), py = cy + axes.y(i);
+            int color = i == 0 ? 0xFFFF6262 : i == 1 ? GREEN : 0xFF72AAFF;
+            g.fill(px - 8, py - 8, px + 8, py + 8, i == hover ? TEXT : axis.ordinal() == i ? GOLD : INK);
+            g.fill(px - 6, py - 6, px + 6, py + 6, CARD);
+            g.drawCenteredString(font, fields[i].getMessage(), px, py - 4, color);
         }
     }
 
-    private static void drawCircle(GuiGraphics graphics, int cx, int cy, int radius, int color) {
-        for (int i = 0; i < 360; i += 2) {
-            double angle = Math.toRadians(i);
-            int x = cx + (int) (Math.cos(angle) * radius);
-            int y = cy + (int) (Math.sin(angle) * radius);
-            graphics.fill(x, y, x + 2, y + 2, color);
-        }
+    @Override public boolean mouseScrolled(double mx, double my, double sx, double sy) {
+        if (mx >= sidebar || my < top + 48 || my >= bottom - 24) return super.mouseScrolled(mx, my, sx, sy);
+        distance = Mth.clamp(distance * Math.pow(0.88, sy), 1.1, 16);
+        updateEditorCamera();
+        return true;
     }
 
     @Override public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 2) { orbiting = true; return true; }
         if (button == 0) {
-            int cx = width / 2;
-            int cy = height / 2 + 20;
-            int[][] handles = {{cx + 72, cy}, {cx, cy - 72}, {cx - 52, cy + 52}};
-            for (int i = 0; i < handles.length; i++) {
-                if (Math.abs(mouseX - handles[i][0]) <= 10 && Math.abs(mouseY - handles[i][1]) <= 10) {
-                    gizmoDragging = true;
-                    gizmoAxis = i;
-                    return true;
-                }
+            int handle = axes.pick(mouseX - width / 2, mouseY - height / 2);
+            if (handle >= 0) {
+                setFocused(null);
+                gizmoDragging = true;
+                gizmoAxis = handle;
+                setAxis(Axis.values()[handle]);
+                return true;
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
@@ -215,39 +261,52 @@ public final class AuctionDisplayEditorScreen extends Screen {
         if (orbiting && button == 2) {
             orbitYaw += (float) dragX;
             orbitPitch = Mth.clamp(orbitPitch - (float) dragY * 0.5F, -55.0F, 55.0F);
+            axes.project(orbitYaw, orbitPitch, handleRadius);
+            updateEditorCamera();
             return true;
         }
         if (gizmoDragging && button == 0) {
-            float fine = hasShiftDown() ? 0.25F : 1.0F;
-            if (mode == ToolMode.MOVE) {
-                float delta = (float) (dragX - dragY) * 0.0025F * fine;
-                if (gizmoAxis == 0) x += (float) dragX * 0.0025F * fine;
-                else if (gizmoAxis == 1) y -= (float) dragY * 0.0025F * fine;
-                else z += delta;
-            } else if (mode == ToolMode.ROTATE) {
-                float delta = (float) (dragX - dragY) * 0.72F * fine;
-                if (gizmoAxis == 0) pitch += delta;
-                else if (gizmoAxis == 1) yaw += delta;
-                else roll += delta;
-            } else {
-                float delta = (float) (dragX - dragY) * 0.004F * fine;
-                scale = Math.max(0.1F, scale + delta);
-            }
-            syncFields();
-            send();
+            adjust(gizmoAxis, (float) axes.drag(gizmoAxis, dragX, dragY));
             return true;
         }
         return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
+    private void adjust(int index, float pixels) {
+        float amount = pixels * (hasShiftDown() ? 0.2F : 1F);
+        if (mode == ToolMode.MOVE) {
+            float delta = amount * (float) distance / height;
+            if (index == 0) x += delta;
+            else if (index == 1) y += delta;
+            else z += delta;
+        } else if (mode == ToolMode.ROTATE) {
+            if (index == 0) pitch += amount;
+            else if (index == 1) yaw += amount;
+            else roll += amount;
+        } else {
+            scale += amount * 0.01F;
+        }
+        queueTransform();
+        syncFields();
+    }
+
     private void syncFields() {
         if (fields == null) return;
         float[] values = {x, y, z, pitch, yaw, roll, scale};
-        for (int i = 0; i < fields.length; i++) fields[i].setValue(format(values[i]));
+        syncingFields = true;
+        try {
+            for (int i = 0; i < fields.length; i++) {
+                fields[i].invalid(false);
+                fields[i].setValue(format(values[i]));
+            }
+        } finally {
+            syncingFields = false;
+        }
     }
 
     @Override public void tick() {
         super.tick();
+        flushTransform();
         updateEditorCamera();
     }
 
@@ -257,7 +316,7 @@ public final class AuctionDisplayEditorScreen extends Screen {
 
     private void activateEditorCamera() {
         var minecraft = net.minecraft.client.Minecraft.getInstance();
-        if (minecraft.level == null || minecraft.player == null) return;
+        if (editorCameraActive || minecraft.level == null || minecraft.player == null) return;
         previousCameraEntity = minecraft.getCameraEntity();
         editorCameraEntity = EntityType.MARKER.create(minecraft.level);
         if (editorCameraEntity != null) {
@@ -272,10 +331,11 @@ public final class AuctionDisplayEditorScreen extends Screen {
         var minecraft = net.minecraft.client.Minecraft.getInstance();
         if (!editorCameraActive || editorCameraEntity == null || minecraft.level == null) return;
         BlockPos pos = initial.pos();
-        Vec3 target = Vec3.atCenterOf(pos).add(x, 0.5D + y, z);
+        Vec3 center = minecraft.level.getBlockEntity(pos) instanceof AuctionDisplayBlockEntity display
+                ? display.bounds().getCenter() : Vec3.atCenterOf(pos);
+        Vec3 target = center.add(x, y, z);
         double yaw = Math.toRadians(orbitYaw);
         double pitchAngle = Math.toRadians(orbitPitch);
-        double distance = 3.8D;
         Vec3 camera = target.add(-Math.sin(yaw) * Math.cos(pitchAngle) * distance,
                 Math.sin(pitchAngle) * distance,
                 Math.cos(yaw) * Math.cos(pitchAngle) * distance);
@@ -288,13 +348,23 @@ public final class AuctionDisplayEditorScreen extends Screen {
     }
 
     @Override public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if ((keyCode == 257 || keyCode == 335) && getFocused() instanceof AuctionEditBox) {
+            updateFromFields();
+            syncFields();
+            setFocused(null);
+            return true;
+        }
+        if (getFocused() instanceof AuctionEditBox) return super.keyPressed(keyCode, scanCode, modifiers);
+        if (keyCode == 263 || keyCode == 262) {
+            adjust(axis.ordinal(), keyCode == 263 ? -1 : 1);
+            return true;
+        }
         if (keyCode == 87) { setMode(ToolMode.MOVE); return true; }
         if (keyCode == 69) { setMode(ToolMode.ROTATE); return true; }
         if (keyCode == 82) { setMode(ToolMode.SCALE); return true; }
         if (keyCode == 88) { setAxis(Axis.X); return true; }
         if (keyCode == 89) { setAxis(Axis.Y); return true; }
         if (keyCode == 90) { setAxis(Axis.Z); return true; }
-        if (keyCode == 257 || keyCode == 335) { updateFromFields(); return true; }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
@@ -306,7 +376,7 @@ public final class AuctionDisplayEditorScreen extends Screen {
             editorCameraEntity = null;
             previousCameraEntity = null;
         }
-        PacketDistributor.sendToServer(new DisplayEditSpectatorPayload(false));
+        flushTransform();
         super.removed();
     }
 

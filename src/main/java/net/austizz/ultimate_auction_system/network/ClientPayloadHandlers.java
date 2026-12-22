@@ -10,6 +10,14 @@ public final class ClientPayloadHandlers {
     private ClientPayloadHandlers() {
     }
 
+    public static void handleMarketReport(MarketReportPayload report) {
+        if (Minecraft.getInstance().screen instanceof AuctionHouseScreen screen) screen.receive(report);
+    }
+
+    public static void handleDelta(AuctionDelta delta) {
+        if (Minecraft.getInstance().screen instanceof AuctionHouseScreen screen) screen.receive(delta);
+    }
+
     public static void handleAuctionSnapshot(AuctionSnapshotPayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.screen instanceof AuctionHouseScreen screen) {
@@ -28,8 +36,8 @@ public final class ClientPayloadHandlers {
 
     public static void openDisplayEditor(DisplayEditorPayload payload) {
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level != null && minecraft.level.getBlockEntity(payload.pos()) instanceof AuctionDisplayBlockEntity display) {
-            minecraft.setScreen(new AuctionDisplayEditorScreen(payload, display.displayedItem()));
+        if (minecraft.level != null && minecraft.level.getBlockEntity(payload.pos()) instanceof AuctionDisplayBlockEntity) {
+            minecraft.setScreen(new AuctionDisplayEditorScreen(payload));
         }
     }
 }
